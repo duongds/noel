@@ -1,0 +1,17 @@
+# Ngọn đèn trên mây
+
+Cây thông Noel trang trí rực rỡ giữa biển mây, dựng 3D thật bằng three.js. Cuộn để đi từ sương sớm, qua nắng chiều, tới lúc cây lên đèn.
+
+Toàn bộ trang là một file `index.html`, không có bước build. three.js 0.187.0 và phông chữ nạp từ CDN nên cần mạng.
+
+## Chạy tại máy
+
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Mở http://127.0.0.1:8080.
+
+## Đưa lên Vercel
+
+Nối repo vào Vercel, chọn Framework Preset là **Other**, để trống Build Command và Output Directory.
