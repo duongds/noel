@@ -20,5 +20,6 @@ Nối repo vào Vercel, chọn Framework Preset là **Other**, để trống Bui
 
 Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/plash). Trang tự đổi ánh sáng theo giờ máy, không cần cuộn: bình minh khoảng 5:18–7:00, cây lên đèn 17:06–18:00, sáng suốt đêm.
 
+- `?nen&nhe`: siêu nhẹ, khoảng 10 khung/giây, không hào quang; dùng khi chạy pin, hai màn hình, hoặc máy nóng
 - `?nen&gio=17.5`: xem đúng một giờ (17:30)
 - `?nen&nhanh`: trọn một ngày trong 60 giây
