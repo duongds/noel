@@ -20,9 +20,9 @@ Nối repo vào Vercel, chọn Framework Preset là **Other**, để trống Bui
 
 Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/plash). Trang tự đổi ánh sáng theo giờ máy, không cần cuộn: bình minh khoảng 5:18–7:00, cây lên đèn 17:06–18:00, sáng suốt đêm.
 
-Từ 18:05 đến 23:30, cứ khoảng 3 phút ông già Noel và đàn tuần lộc bay ngang, lượn quanh cây một vòng. Bản siêu nhẹ không có đoàn xe và tuyết.
+Ông già Noel và đàn tuần lộc bay suốt cả ngày, mỗi lần mở trang một đường khác. Chuông vàng trên cây thỉnh thoảng tự rung, và rung mạnh khi xe bay ngang. Bản siêu nhẹ có chuông nhưng không có đoàn xe và tuyết.
 
 - `?nen&nhe`: siêu nhẹ, khoảng 10 khung/giây, không hào quang; dùng khi chạy pin, hai màn hình, hoặc máy nóng
 - `?nen&gio=17.5`: xem đúng một giờ (17:30)
-- `?nen&gio=20&xe=24`: xem ngay ông già Noel (đứng yên ở giây 24 của chuyến bay)
 - `?nen&nhanh`: trọn một ngày trong 60 giây
+- `?xe=7`: cố định đường bay theo số đã chọn, để xem lại đúng một đường

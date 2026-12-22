@@ -320,11 +320,15 @@ async function build() {
   for (const q of [...tips].sort(() => rnd() - .5)) { const r = R(.19, .34) * lerp(1, .68, q.y / 10), p = q.p.clone().addScaledVector(q.rad, .2); p.y -= r - .02; if (p.distanceTo(orn[0].p) < 1.7 && r > .17) continue; if (q.y > 1.7 && far(p, r + .34)) orn.push({ p, r, c: pick(), m: rnd() < .3 ? 1 : 0 }); }
   for (let i = 0; i < 900 && orn.length < 132; i++) { const y = lerp(2, 9.2, Math.pow(rnd(), 1.35)), a = R(0, 6.28), r = R(.09, .15), s = surf(a, y) + r * .9, p = V(Math.cos(a) * s, y, Math.sin(a) * s); if (far(p, r + .2)) orn.push({ p, r, c: pick(), m: rnd() < .3 ? 1 : 0 }); }
 
+  // Chuông vàng đan xen: thế chỗ một phần bóng vàng, treo đúng cành đó
+  const bells = []; for (let i = orn.length - 1; i > 0; i--) { const o = orn[i]; if (o.c === 1 && o.r > .13 || o.c === 2 && o.r > .2 && i % 2) { const r = clamp(o.r * 1.12, .2, .32); bells.push({ p: o.p.clone().add(V(0, r * .95, 0)), r }); orn.splice(i, 1); } }
+
   class Pts extends THREE.Curve { constructor(f) { super(); this.f = f; } getPoint(u, t = V()) { return t.copy(this.f(u)); } }
   const spiral = (turns, y0, y1, ph, out, sag) => new Pts((u) => { const a = u * turns * 6.2832 + ph, y = lerp(y0, y1, Math.pow(u, .96)) - sag * (.5 - .5 * Math.cos(u * turns * 6.2832 * 3.5)) * (1 - u * .7), r = surf(a, y) + out; return V(Math.cos(a) * r, y, Math.sin(a) * r); });
   const garland = spiral(5, 2.4, 8.9, 4.2, .05, .2);
   // Vật cản của kim: mọi quả bóng, núm treo của nó, và khoảng nhìn trước quả chính từ hai góc máy chương 3
   const block = orn.flatMap((o) => [o, { p: o.p.clone().add(V(0, o.r * 1.25, 0)), r: o.r * .3 }]);
+  for (const b of bells) block.push({ p: b.p.clone().add(V(0, -b.r * .95, 0)), r: b.r * 1.08 }, { p: b.p, r: b.r * .5 });
   for (const c of [CH[2].p, CH[2].m.p]) for (let k = 1; k <= 7; k++) for (const y of [0, .3]) block.push({ p: orn[0].p.clone().add(V(0, y, 0)).lerp(V(...c), k * .06), r: y ? .16 : .3 });
   for (let i = 0; i <= 640; i += 3) { const g = garland.getPoint(i / 640); if (g.distanceTo(orn[0].p) < 2.6) for (const c of [CH[2].p, CH[2].m.p]) for (let k = 0; k < 5; k++) block.push({ p: g.clone().lerp(V(...c), k * .035), r: .07 }); }      // đoạn kim tuyến trong khung chương 3
   // Không nhánh kim nào xuyên qua bóng: co ngắn, không được thì bỏ
@@ -381,6 +385,24 @@ async function build() {
     orn.forEach((b, i) => { M.makeScale(b.r, b.r, b.r).setPosition(b.p); o.setMatrixAt(i, M); C(TINT[b.c]).toArray(aT, i * 3); let best = 99, k = 0; for (const l of bulbs) { const d = l.p.distanceTo(b.p); if (d < best) { best = d; k = l.k; } } aR.set([b.m, k, i ? .02 + rnd() * .98 : 0], i * 3); });
     g.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 3)); g.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 3));
     o.material = shader('attribute vec3 aT; attribute vec3 aR; attribute float cap; varying vec3 w,n,o,tint; varying vec4 q; void main(){ vec4 p = modelMatrix*instanceMatrix*vec4(position,1.); w = p.xyz; n = mat3(modelMatrix)*normal; o = instanceMatrix[3].xyz; tint = aT; q = vec4(aR.xy, cap, aR.z); vec4 c = viewMatrix*p; gl_Position = projectionMatrix*c; c.z += min(.4, -c.z*.016); vec4 z = projectionMatrix*c; gl_Position.z = z.z/z.w*gl_Position.w; }', GLASS);
+    o.frustumCulled = false; tree.add(o); }
+  /* Chuông: thân tiện tròn, lòng tối, quả lắc, nơ đỏ. Treo tại gốc toạ độ, lắc quanh trục hướng ra ngoài. Mỗi chuông tự rung một hồi rồi tắt dần (10 s một lượt, lệch pha);
+     đoàn xe bay ngang gần thì rung mạnh. Quả lắc trễ pha hơn thân. Mọi tần số tròn chu kỳ 5000 s của U.t */
+  { const P = [], N = [], K = [], Co = [], I = [], add = (g, col, metal, clap = 0) => { const b = P.length / 3, c = C(col).toArray(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); I.push(...[...g.index.array].map((v) => v + b)); for (let i = 0; i < g.attributes.position.count; i++) { K.push(metal, clap); Co.push(...c); } };
+    const lathe = (a) => new THREE.LatheGeometry(a.map(([x, y]) => new THREE.Vector2(x, y)), small ? 14 : 18), RED = '#b51f1a';
+    add(lathe([[1.0, -1.66], [1.05, -1.6], [1.0, -1.54], [.82, -1.36], [.73, -1.2], [.755, -1.15], [.70, -1.1], [.62, -.8], [.57, -.45], [.48, -.2], [.3, -.05], [.01, 0]]), '#e0a63c', 1);
+    add(lathe([[.01, -.5], [.4, -.6], [.6, -1.15], [.86, -1.55], [1.0, -1.66]]), '#3a2208', 0);
+    add(new THREE.SphereGeometry(.23, 8, 6).translate(0, -1.72, 0), '#e0a63c', 1, 1); add(new THREE.TorusGeometry(.13, .04, 5, 10).translate(0, .1, 0), '#e0a63c', 1);
+    for (const q of [-1, 1]) { add(new THREE.TorusGeometry(.25, .105, 5, 10).scale(1.25, .8, 1).rotateZ(q * .35).translate(q * .36, .05, .3), RED, 0); add(new THREE.CylinderGeometry(.07, .15, .62, 5).scale(1, 1, .4).rotateZ(q * .5).translate(q * .2, -.3, .47), RED, 0); }
+    add(new THREE.SphereGeometry(.15, 7, 5).translate(0, 0, .36), RED, 0);
+    const g = new THREE.BufferGeometry(), n = bells.length, aR = new Float32Array(n * 2), M = new THREE.Matrix4(), o = new THREE.InstancedMesh(g, null, n); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('kd', new THREE.Float32BufferAttribute(K, 2)); g.setAttribute('col', new THREE.Float32BufferAttribute(Co, 3)); g.setIndex(I);
+    bells.forEach((b, i) => { M.makeRotationY(Math.atan2(b.p.x, b.p.z)).scale(V(b.r, b.r, b.r)).setPosition(b.p); o.setMatrixAt(i, M); let best = 99, k = 0; for (const l of bulbs) { const d = l.p.distanceTo(b.p); if (d < best) { best = d; k = l.k; } } aR.set([k, (i * .618034) % 1], i * 2); });
+    g.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 2)); U.sleigh = uv(V(0, 99, 0));
+    o.material = shader(`attribute vec2 aR,kd; attribute vec3 col; uniform float t,flick; uniform vec3 sleigh; varying vec3 w,n,o,tint; varying vec4 q; void rot(inout vec2 p, float a){ float c = cos(a), s = sin(a); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c); }
+      void main(){ vec3 p = position, N = normal; vec4 h = modelMatrix*instanceMatrix[3]; float T = fract(t*.1+aR.y)*10., near = 1.-smoothstep(2.6, 5.2, distance(h.xyz, sleigh)), f = t*6.2831853*1.6+aR.y*40.;
+        float a = (.42*exp(-T*.75)*sin(T*10.)+.035*sin(f*.25)+.34*near*sin(f))*flick, b = (.42*exp(-T*.6)*sin(T*10.-1.)+.34*near*sin(f-1.))*flick;
+        if (kd.y > .5) rot(p.xy, b*.55); rot(p.xy, a); rot(N.xy, a); vec4 W = modelMatrix*instanceMatrix*vec4(p, 1.); w = W.xyz; n = mat3(modelMatrix)*mat3(instanceMatrix)*N; o = h.xyz; tint = col; q = vec4(mix(1., .12, kd.x), aR.x, kd.x*.9, .3);
+        vec4 c = viewMatrix*W; gl_Position = projectionMatrix*c; c.z += min(.4, -c.z*.016); vec4 z = projectionMatrix*c; gl_Position.z = z.z/z.w*gl_Position.w; }`, GLASS.replace('vec3(.80,.52,.18)', 'vec3(.92,.47,.075)'));
     o.frustumCulled = false; tree.add(o); }
   { const cv = garland, N = 640, raw = Array.from({ length: N + 1 }, (_, i) => cv.getPoint(i / N)), P = [], Tn = [], S = [], I = []; let len = 0;
     const pt = raw.map((p, i) => { const q = V(); let w = 0; for (let j = -7; j <= 7; j++) { const a = raw[clamp(i + j, 0, N)], k = Math.exp(-j * j / 18); q.addScaledVector(a, k); w += k; } return q.multiplyScalar(1 / w); });   // làm trơn: hết gãy góc
@@ -520,9 +542,9 @@ async function build() {
         for (let i = 0; i <= seg; i++) for (let j = 0; j < sd; j++) { const t = j / sd * 6.28319, c = Math.cos(t), e = Math.sin(t); p.push(A[0], A[1] + c * .008, A[2] + e * .008); q.push([B[0], B[1] + c * .008, B[2] + e * .008]); n.push(0, c, e); J.push([10 + a, b, i / seg, sag]); if (i < seg) { const u = i * sd + j, v = i * sd + (j + 1) % sd; ix.push(u, v, u + sd, v, v + sd, u + sd); } }
         sl.add({ p, n, ix }, GOLD, 1, (x, y, z, i) => J[i], null, (x, y, z, i) => q[i]); } }
 
-    U.rig = uv([0, 1, 2, 3].map(() => new THREE.Matrix4())); U.gait = uv(0); U.veil = uv(0);
+    U.rig = uv([0, 1, 2, 3].map(() => new THREE.Matrix4())); U.gait = uv(0);
     const HEAD = 'attribute vec3 cl,pB; attribute vec4 jo; attribute vec2 mt; uniform mat4 rig[4]; uniform float gait; varying vec3 w,n,k; varying vec4 m; void rot(inout vec2 p, float a){ float c = cos(a), s = sin(a); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c); }';
-    const TOY = `uniform float veil; varying vec3 w,n,k; varying vec4 m;                                 // m = (kim loại, độ hở, tự sáng, khoảng cách tới mép thành xe)
+    const TOY = `varying vec3 w,n,k; varying vec4 m;                                 // m = (kim loại, độ hở, tự sáng, khoảng cách tới mép thành xe)
       void main(){ vec3 v = normalize(cameraPosition-w), N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 T = k; float metal = m.x, ao = m.y, up = N.y*.5+.5;
         if (m.w > 0.) { float e = abs(m.w-.05), f = fwidth(m.w); float g = smoothstep(.007+f, .007, e); T = mix(T, vec3(.69,.37,.053), g); metal = g; }
         float nl = dot(N, dir), nv = max(dot(N, v), 0.), back = max(dot(-v, dir), 0.);
@@ -534,7 +556,7 @@ async function build() {
         float rim = pow(1.-nv, 2.6); c += (hor*.55+sun*sunI*(.25+pow(back, 3.)*1.1))*rim*smoothstep(-.7, .5, nl+N.y*.5)*(.22+T*.8)*(1.-metal);
         if (metal > .01) { vec3 r = reflect(-v, N), e = mix(mix(shadeC, cloudC, .5)*.8, skyBase(normalize(vec3(r.x, abs(r.y)+.02, r.z))), smoothstep(-.25, .15, r.y)); e = e*1.15+warm*la*(.35+2.2*pow(max(dot(r, q), 0.), 10.))+sun*sunI*pow(max(dot(r, dir), 0.), 24.)*1.4; c = mix(c, T*(e*1.35+.05)+vec3(.02), metal*.9); }
         c = mix(c, vec3(1.25,.05,.02)*(.55+.6*nv), m.z);
-        gl_FragColor = vec4(mix(air(c, w), skyBase(normalize(w-cameraPosition)), veil), 1.);`;
+        gl_FragColor = vec4(air(c, w), 1.);`;
     const dg = new THREE.InstancedBufferGeometry(); deer.geo(dg); const herd = [[1, .25, 0], [1, -.25, .37], [2, .25, .62], [2, -.25, .21], [3, 0, .8]];
     dg.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(herd.flatMap(([s, z, p]) => [s, z, p, s === 3 ? 1 : 0])), 4)); dg.instanceCount = 5;
     const grp = new THREE.Group(); scene.add(grp);
@@ -553,22 +575,41 @@ async function build() {
     mesh(quadI({ aD, aE }, ND), shader('attribute vec4 aD; attribute vec2 aE; varying vec2 u,e; void main(){ u = position.xy; e = aE; vec4 p = viewMatrix*vec4(aD.xyz, 1.); float px = projectionMatrix[1][1]*400./max(-p.z, .1); p.xy += u*max(aD.w, 1.3/px); p.z += e.y > .5 ? .12 : 0.; gl_Position = projectionMatrix*p; }',
       `varying vec2 u,e; void main(){ float d = length(u), a = (exp(-d*d*5.)*.5+exp(-d*d*28.))*smoothstep(1., .6, d)*e.x; vec3 c = mix(vec3(1.,.66,.24), vec3(1.,.07,.02), e.y); ${hq ? 'gl_FragColor = vec4(c*a*1.9, 1.);' : 'gl_FragColor = vec4(c+vec3(0.,.12,.16)*a*(1.-e.y), min(a*1.5, 1.));'}`, { ...glowO, defines: { GLOW: 1 } }), 8, grp);
 
-    /* Đường bay trong toạ độ cực quanh cây: vòng elip nghiêng + quãng dôi bán kính khi bay vào (g1) và bay đi (g2), cả hai theo hàm mũ. Bán kính không bao giờ nhỏ hơn vòng lượn
-       nên không thể xuyên tán; vận tốc vòng và vận tốc hướng tâm vuông góc nhau nên hướng bay không bao giờ gấp khúc. Ở xa thì góc quay chậm lại (SPR) để bay gần như thẳng */
-    const OM = 2 * Math.PI / 30, LA = .35, FAR = 420, SPR = 6, st = { th: 0, g1: 0, g2: 0, k: 1 }, NT = 56, DS = .2, AHEAD = 13, tab = new Float32Array(NT * 3), orb = {};
-    const where = (dt) => { const a = st.th + OM * dt / (1 + (st.g1 + st.g2) / SPR), g = st.g1 * Math.exp(-LA * dt) + st.g2 * Math.exp(LA * dt); return [Math.sin(a) * (orb.a * st.k + g), orb.y - orb.t * Math.cos(a - .2) + g * .062, Math.cos(a) * (orb.b * st.k + g)]; };
-    const at = (s, o = V()) => { const f = clamp(s / DS + AHEAD, 0, NT - 1.001), i = f | 0, u = f - i, a = i * 3; return o.set(lerp(tab[a], tab[a + 3], u), lerp(tab[a + 1], tab[a + 4], u), lerp(tab[a + 2], tab[a + 5], u)); };
+    /* Đường bay: lái tự do, không khép vòng, mỗi lần mở trang một khác. Cứ 1,5 đơn vị lại thử 27 cách rẽ, bay nháp mỗi cách một quãng, bỏ cách nào chạm tán hoặc sát máy quay,
+       rồi chọn cách vừa tới đích ngẫu nhiên vừa uốn chữ S. Độ cong có trần nên không gập. Chỉ phụ thuộc thời gian: cuộn không đụng tới */
+    const DS = .25, MID = 38, NT = 52, tab = new Float32Array(NT * 3), eyes = [];         // eyes: [x, y, z, bán kính cấm] dọc đường máy quay
+    const course = (r01) => { const R1 = (a, b) => a + r01() * (b - a), g = [0, 0, 0], w = R1(0, 6), a0 = Math.PI + R1(-1, 1); let way = r01() < .5 ? -1 : 1, age = 1e9, n = 0, kt = 0, pt = 0;
+      const P = [Math.sin(a0) * 7.5, 8, Math.cos(a0) * 7.5, a0 + way * 1.57, 0, 0], T = [...P];                                           // x, y, z, hướng, độ cong, độ dốc
+      const adv = (s, k, p, d) => { s[4] += (k - s[4]) * (1 - Math.exp(-d * 1.1)); s[5] += (p - s[5]) * (1 - Math.exp(-d * .8)); s[3] += s[4] * d; const c = Math.cos(s[5]) * d; s[0] += Math.sin(s[3]) * c; s[1] += Math.sin(s[5]) * d; s[2] += Math.cos(s[3]) * c; };
+      const far = (a, q) => lerp(lerp(6, 7.5, q), lerp(8, 11.5, q), .5 - .5 * Math.cos(a - .25));                                             // phía người xem bay sát cây hơn phía sau
+      const high = (a) => lerp(8.4, 10.4, .5 - .5 * Math.cos(a - .25));                                                                      // phía trước bay thấp hơn đỉnh cây để không bị mép khung cắt
+      const bad = (s, q) => { const r = len(s[0], s[2]) || 1, t = env(s[1]) + lerp(1.9, 2.3, q) - r, o = r - far(Math.atan2(s[0], s[2]), q); let b = (t > 0 ? 40 * t * t + 20 * t : 0) + (o > 0 ? 3 * o * o : 0) + 12 * (Math.max(0, 4.6 - s[1]) ** 2 + Math.max(0, s[1] - high(Math.atan2(s[0], s[2])) - .4) ** 2);
+        for (const e of eyes) { const d = e[3] - len3(s[0] - e[0], s[1] - e[1], s[2] - e[2]); if (d > 0) b += 40 * d * d + 20 * d; } return b; };
+      return (q) => {                                        // tiến một bước DS; q: 0 màn dọc → 1 màn ngang
+        if (n++ % 6 === 0) { if ((age += 6) > 60 || len3(g[0] - P[0], g[1] - P[1], g[2] - P[2]) < 2.2) { age = 0; if (r01() < .25) way = -way; const a = Math.atan2(P[0], P[2]) + way * R1(.8, 1.9), y = R1(5, high(a)), r = lerp(env(y) + 2.6, far(a, q), R1(.2, 1)); g[0] = Math.sin(a) * r; g[1] = y; g[2] = Math.cos(a) * r; }
+          let best = 1e9, bk = 0, bp = 0; const sway = .3 * Math.sin(n * DS * .55 + w);
+          for (let i = -4; i <= 4; i++) for (let j = -1; j <= 1; j++) { const k = i * .11, p = j * .25; for (let m = 0; m < 6; m++) T[m] = P[m]; let c = .8 * Math.abs(k - sway) * 4 + Math.abs(p) * .8, near = 1e9;
+            for (let m = 0; m < 20; m++) { adv(T, m < 8 ? k : k * .6, m < 8 ? p : 0, .5); c += bad(T, q); near = Math.min(near, len3(g[0] - T[0], g[1] - T[1], g[2] - T[2]) + m * .12); } c += near; if (c < best) { best = c; bk = k; bp = p; } }
+          kt = bk; pt = bp; }
+        adv(P, kt, pt, DS); return P; }; };
+    let rest = 0, go = null; const st = { th: 0, k: 1 }, push = (p) => { tab.copyWithin(0, 3); tab.set([p[0], p[1], p[2]], (NT - 1) * 3); };
+    const at = (s, o = V()) => { const f = clamp((s + rest) / DS + MID, 0, NT - 1.001), i = f | 0, u = f - i, a = i * 3; return o.set(lerp(tab[a], tab[a + 3], u), lerp(tab[a + 1], tab[a + 4], u), lerp(tab[a + 2], tab[a + 5], u)); };
     const OFF = [-1.62, -.3, .72, 1.68], T = V(), Y = V(), Z = V(), Q = V(), E = V(), noseP = V();
-    return { grp, st, FAR, OM, LA, SPR, sunward: () => Math.atan2(U.dir.value.x, U.dir.value.z),
-      put(time) {                                          // st đã đặt: dựng đường bay quanh đoàn, đặt bốn ma trận, rắc bụi
-        const q = clamp((camera.aspect - .5) / .75, 0, 1), sc = lerp(.8, .95, q); Object.assign(orb, { a: lerp(3.7, 6.2, q), b: lerp(3.7, 5.6, q), y: lerp(8.8, 8.1, q), t: lerp(.6, 1.15, q) });
-        const go = (from, n, dir) => { let dt = 0, p = where(0); tab.set(p, from * 3); for (let i = 1; i <= n; i++) { const e = .02, r = where(dt + e), v = len3(r[0] - p[0], r[1] - p[1], r[2] - p[2]) / e; dt += dir * DS / Math.max(v, .05); p = where(dt); tab.set(p, (from + dir * i) * 3); } };
-        go(AHEAD, NT - 1 - AHEAD, 1); go(AHEAD, AHEAD, -1);
-        U.gait.value = time * 1.4 % 3000; U.veil.value = smoothstep(st.g1 + st.g2, 150, 400);
-        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; at(s, Q); at(s + .5, T); at(s - .5, E); const cv = T.clone().add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(cv.dot(Z) * 1.7, -.55, .55) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
+    const land = () => clamp((camera.aspect - .5) / .75, 0, 1);
+    return { grp, st, eyes,
+      fly(d) {                                             // bay tới d đơn vị trên đường riêng của đoàn
+        const q = land(); if (!go) { let u = qs.has('xe') ? (parseInt(qs.get('xe')) || 1) : 1 + Math.random() * 2e9 | 0; go = course(() => (u = u * 48271 % 2147483647) / 2147483647); for (let i = 0; i < NT + 8; i++) push(go(q)); }
+        for (rest += d; rest >= DS; rest -= DS) push(go(q)); },
+      ring() {                                             // bản tĩnh: một tư thế trên vòng quanh cây
+        const q = land(), a = lerp(3.7, 6.2, q) * st.k, b = lerp(3.7, 5.6, q) * st.k; rest = 0; go = null;
+        for (let i = 0; i < NT; i++) { const t = st.th + (i - MID) * DS * 2 / (a + b); tab.set([Math.sin(t) * a, lerp(8.8, 8.1, q) - lerp(.6, 1.15, q) * Math.cos(t - .2), Math.cos(t) * b], i * 3); } },
+      put(time) {                                          // đường bay đã có: đặt bốn ma trận, rắc bụi
+        const sc = lerp(.8, .95, land());
+        U.gait.value = time * 1.6 % 3000;
+        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; at(s, Q); at(s + .5, T); at(s - .5, E); const cv = T.clone().add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(cv.dot(Z) * 1.5, -.42, .42) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
           const c = Math.cos(roll), r = Math.sin(roll); E.copy(Y).multiplyScalar(c).addScaledVector(Z, r); Z.multiplyScalar(c).addScaledVector(Y, -r); Q.addScaledVector(UP, .05 * Math.sin(time * 2.5132741 - i * 1.1) + .09 * Math.sin(time * .8377580 - i * .5)); U.rig.value[i].makeBasis(T, E, Z).scale(E.set(sc, sc, sc)).setPosition(Q); }
-        noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (time * 1.4 + .8) + .6), 0).applyMatrix4(U.rig.value[3]); const fade = 1 - U.veil.value; aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, (hq ? .42 : .7) * fade, 1);
-        for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, fade * smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)), 0); }
+        U.sleigh.value.setFromMatrixPosition(U.rig.value[1]); noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (time * 1.6 + .8) + .6), 0).applyMatrix4(U.rig.value[3]); aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, hq ? .42 : .7, 1);
+        for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)), 0); }
         aD.needsUpdate = aE.needsUpdate = true; } };
   })();
 
@@ -609,6 +650,7 @@ async function build() {
   }
   function layout() {
     keys = CH.map((c) => { const v = portrait.matches ? c.m : c, { p, t, fov } = v, d = aim(p, t), a = aim(p, ANCHOR); return { ph: Math.atan2(p[0], p[2]), ro: Math.log(Math.hypot(p[0], p[2])), y: p[1], dy: d[0] - a[0], dp: d[1] - a[1], fov, el: v.el ?? c.mood.el, az: v.az ?? c.mood.az }; });
+    if (xe) { xe.eyes.length = 0; const add = (r) => { const c = camera.position; xe.eyes.push([c.x, c.y, c.z, r]); }; if (NEN) xe.eyes.push([0, CAM.y, CAM.ro, 11]); else { for (let x = 1; x <= 3.6; x += .1) { fly(x); if (Math.hypot(camera.position.x, camera.position.z) < 15) add(2.8); } [9, 5, 2.8, 7, 9].forEach((r, i) => { fly(i); add(r); }); } }      // vùng cấm quanh máy quay: đoàn xe không bao giờ bay xuyên qua người xem
     for (const q of puffs) if (q.eye !== undefined) q.y = (NEN ? CAM.y : keys[3].y) + q.eye;                                          // rặng mây ngang tầm mắt chương 4
     const h = canvas.clientHeight, pr = Math.min(devicePixelRatio, tiers[tier]); camera.aspect = innerWidth / h; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, h, false);
     if (post) { post.composer.setPixelRatio(pr); post.composer.setSize(innerWidth, h); }
@@ -638,19 +680,13 @@ async function build() {
     const bl = X < 3 ? .6 * clamp((X - 2.7) / .3, 0, 1) : lerp(.6, .8, late);
     if (post && tier < 3) { post.bloom.enabled = bl > .01; post.bloom.strength = bl * .16; post.composer.render(); } else renderer.render(scene, camera);
   }
-  /* Đoàn xe: cuộn tới sau 3,02 thì từ phía mặt trời bay vào, 3,74 đã nhập vòng; phi = góc lượn thêm theo thời gian, giữ trong −π…π. Cuộn ngược thì phi được thu về
-     theo m: đoàn lượn trở lại phía mặt trời rồi bay đi. Hình nền: mỗi 187,5 s ghé một chuyến 56 s (vào, một vòng, ra), chỉ những chuyến xuất phát trong khoảng
-     18:05–23:30; tau là đồng hồ góc đã trừ quãng bay thẳng. Bản tĩnh: một tư thế chọn sẵn */
-  const POSE = -2.02, CYC = 187.5, TRIP = 56; let phi = 0, was = 0;
+  /* Đoàn xe bay theo đồng hồ của riêng nó, từ lúc mở trang và ở mọi chương; cuộn chỉ đổi góc nhìn. Bản tĩnh (giảm chuyển động, máy không GPU): một tư thế ở chương 4 và 5 */
+  let was = null;
   function ride(X, time) {
-    const s = xe.st, still = reduce || lazy; let on; s.k = 1; s.g1 = s.g2 = 0; s.th = POSE;
-    if (NEN) { const h = hour(), fast = qs.has('nhanh') && fixed === null, v = qs.has('xe') ? parseFloat(qs.get('xe')) || 0 : fast ? (h - 18.1) / 5.3 * TRIP : time % CYC, h0 = fast || still ? h : h - v / 3600;
-      on = h0 >= 18.083 && h0 < 23.48 && (still || v >= 0 && v < TRIP);
-      if (!still) { s.g1 = xe.FAR * Math.exp(-xe.LA * v); s.g2 = xe.FAR * Math.exp(xe.LA * (v - TRIP)); const tau = v + (Math.log(1 + s.g1 / xe.SPR) - Math.log(1 + s.g2 / xe.SPR) - Math.log(1 + xe.FAR / xe.SPR)) / xe.LA; s.th = xe.sunward() + xe.OM * tau; }
-    } else { const m = clamp((X - 3.02) / .72, 0, 1); on = m > 0; phi = on && !lazy ? Math.min(phi + clamp(time - was, 0, .1) * xe.OM * smoothstep(m, 0, .5), 3.3) : 0; was = time; if (m === 1 && phi > Math.PI) phi -= 2 * Math.PI;
-      s.th = lerp(xe.sunward(), POSE, smoothstep(m, .3, 1)) + phi * smoothstep(m, .5, 1); s.g1 = xe.FAR * Math.exp(-3.2 * m) * (1 - m) * (1 - m);
-      if (reduce && X === 3) { on = true; s.g1 = 0; [s.th, s.k] = portrait.matches ? [-2.12, 1.3] : [-2.38, 1.8]; } }                  // giảm chuyển động, chương 4: bay ngang nền trời phía trên mặt trời
-    xe.grp.visible = on; if (on) xe.put(still ? 0 : time);
+    const still = reduce || lazy, on = !still || NEN || X >= 3; xe.grp.visible = on; if (!on) return;
+    if (still) { [xe.st.th, xe.st.k] = NEN || X > 3 ? [-2.02, 1] : portrait.matches ? [-2.12, 1.3] : [-2.38, 1.8]; xe.ring(); }
+    else { xe.fly(clamp(time - (was ?? time), 0, .1) * (1.9 + .35 * Math.sin(time * .1256637))); was = time; }
+    xe.put(still ? 0 : time);
   }
   const h1 = $('h1.title'), endT = $('p.title');
   if (hq) {                                            // hậu kỳ chỉ cho máy tính, chỉ nạp khi cần
