@@ -156,7 +156,7 @@ async function build() {
   await step(0.28);
   /* ───────── 3b. UNIFORM VÀ GLSL DÙNG CHUNG: trời, không khí, đèn vòng, ánh sáng mây ───────── */
   const U = { top:uv(C(0)), hor:uv(C(0)), sun:uv(C(0)), dir:uv(V(0, 1, 0)), cloudC:uv(C(0)), litC:uv(C(0)), shadeC:uv(C(0)), warm:uv(C('#ffcf7a')),
-    t:uv(0), X:uv(0), haze:uv(1), sunI:uv(1), hemi:uv(1), glint:uv(0), grad:uv(.44), glow:uv(1), star:uv(0), starS:uv(1.4), noiseT:uv(noiseT), flick:uv(reduce ? 0 : 1) };
+    t:uv(0), X:uv(0), haze:uv(1), sunI:uv(1), hemi:uv(1), glint:uv(0), grad:uv(.44), glow:uv(1), star:uv(0), starS:uv(1.4), snow:uv(0), eye:uv(V(0, 0, 0)), noiseT:uv(noiseT), flick:uv(reduce ? 0 : 1) };
   const COMMON = `
     uniform vec3 top,hor,sun,dir,cloudC,litC,shadeC,warm; uniform float t,X,haze,sunI,hemi,glint,star,grad,glow; uniform sampler2D noiseT;
     float ringOn(float k){ float a = 2.70+.04*k; return smoothstep(a, a+.05, X); }
@@ -421,6 +421,23 @@ async function build() {
     halo(4.2, `a = exp(-d*d*4.5)*${!hq ? '.03' : '.008'}*lampLow();`, '9.5');
     halo(starY, `vec2 q = abs(u); a = (exp(-d*d*mix(8., 22., smoothstep(3., 4., X)))*${!hq ? '.75' : '1.0'}+exp(-d*d*60.)*${!hq ? '.06' : '.32'}+exp(-q.x*70.)*exp(-q.y*5.)*.35+exp(-q.y*70.)*exp(-q.x*5.)*.35)*star*(.96+.04*sin(t*1.5695397));`, 'starS*1.35').material.depthTest = false; }
 
+  /* Tuyết: thưa, chỉ từ lúc sao đỉnh sáng. Bông sống trong hộp 32×22×32 quấn vòng quanh vùng trước máy, đứng yên theo thế giới nên máy bay qua có thị sai thật.
+     Vận tốc là bội của cạnh hộp / 5000 s để khớp vòng thời gian t. Siêu nhẹ (10 khung/giây) không có: rơi sẽ giật */
+  let snowM = null;
+  if (!NHE) { const n = small ? 480 : 340, a = new Float32Array(n * 4), b = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { a.set([rnd() * 32, rnd() * 22, rnd() * 32, i / n], i * 4); b.set([Math.round(R(95, 190)), Math.round(R(20, 60)), .026 + .040 * Math.pow(rnd(), 2), rnd()], i * 4); }
+    snowM = mesh(quadI({ aS: new THREE.InstancedBufferAttribute(a, 4), aV: new THREE.InstancedBufferAttribute(b, 4) }, n), shader(`
+      attribute vec4 aS,aV; uniform float t,snow; uniform vec3 eye; varying vec2 u; varying float al; varying vec3 w;
+      void main(){ u = position.xy; float ph = aV.w*6.2831853, k = t/5000.; vec3 B = vec3(32.,22.,32.);
+        vec3 q = aS.xyz+vec3(aV.y*32.*k+.55*sin(t*6.2831853*.16+ph), -aV.x*22.*k, .45*cos(t*6.2831853*.12+ph*1.7)); q = mod(q-eye, B)-B*.5; w = q+eye;
+        vec4 p = viewMatrix*vec4(w,1.); float z = -p.z, px = projectionMatrix[1][1]*450./max(z,.1); p.xy += u*max(aV.z, 1.1/px); gl_Position = projectionMatrix*p;
+        vec3 e = abs(q)/B; al = smoothstep(.5, .43, max(e.x, max(e.y, e.z)))*smoothstep(2.5, 7., z)*smoothstep(.5, 1.6, w.y)*smoothstep(aS.w, aS.w+.10, snow*1.10);
+        if (al < .004) gl_Position = vec4(2.,2.,2.,1.); }`,
+      `varying vec2 u; varying float al; varying vec3 w; void main(){ float d = length(u); vec3 q = w-vec3(0., clamp(w.y, 1., 10.), 0.); float rr = 4.4*(1.-clamp(w.y/11., 0., 1.))+.6, near = lampLow()*exp(-max(length(q)-rr, 0.)*.75);
+        gl_FragColor = vec4(mix(vec3(.80,.79,.90), warm*vec3(1.05,.98,.86), near*.85), al*.85*smoothstep(1., .25, d));`,
+      { transparent: true, depthWrite: false, toneMapped: hq, defines: { GLOW: 1 } }), 9); }
+  const snowAt = (X) => .16 * smoothstep(X, 2.965, 3) + .84 * smoothstep(X, 3.03, 3.7);
+
   await step(0.62);
   /* ───────── 4. NỘI SUY ───────── */
   const COL = ['top', 'hor', 'sun', 'cloud', 'lit', 'shade'], uName = { cloud: 'cloudC', lit: 'litC', shade: 'shadeC' };
@@ -454,7 +471,7 @@ async function build() {
     const A = DAY[i], B = DAY[i + 1], f = clamp((h - A[0]) / (B[0] - A[0]), 0, 1), v = (k) => lerp(A[k], B[k], f);
     const ph = degToRad(5) * Math.sin((time % 240) / 240 * Math.PI * 2), asp = camera.aspect, ro = CAM.ro * Math.max(1, .71 / asp), p = [Math.sin(ph) * ro, CAM.y, Math.cos(ph) * ro], to = aim(p, ANCHOR), yaw = to[0] + Math.atan((.5 - CAM.axis) * 2 * Math.tan(degToRad(CAM.fov) / 2) * asp), pit = to[1] + CAM.dp;
     camera.position.set(...p); camera.lookAt(p[0] + Math.sin(yaw) * Math.cos(pit), p[1] + Math.sin(pit), p[2] - Math.cos(yaw) * Math.cos(pit)); camera.fov = CAM.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    paint(A[1], B[1], f, v(2), v(3), v(4), v(5), time);
+    snowK = h > 12 ? 1 - smoothstep(h, 23, 24.5) : 0; paint(A[1], B[1], f, v(2), v(3), v(4), v(5), time);
   }
   function layout() {
     keys = CH.map((c) => { const v = portrait.matches ? c.m : c, { p, t, fov } = v, d = aim(p, t), a = aim(p, ANCHOR); return { ph: Math.atan2(p[0], p[2]), ro: Math.log(Math.hypot(p[0], p[2])), y: p[1], dy: d[0] - a[0], dp: d[1] - a[1], fov, el: v.el ?? c.mood.el, az: v.az ?? c.mood.az }; });
@@ -472,14 +489,16 @@ async function build() {
     paint(moods[i], moods[i + 1], f, sunEl(x) ?? lerp(keys[i].el, keys[i + 1].el, f), lerp(keys[i].az, keys[i + 1].az, f), x, 1, time);
     if (!reduce) { h1.style.opacity = 1 - smoothstep(x, .05, .3); endT.style.opacity = smoothstep(x, 3.8, 4); }
   }
+  let snowK = 1;                                             // hình nền: tuyết từ lúc lên đèn tới nửa đêm
   function paint(a, b, f, elD, azD, X, glow, time) {        // máy đã đặt; X: khoá vòng đèn và sao
     const L = (k) => lerp(a[k], b[k], f), el = degToRad(elD), az = degToRad(azD), late = clamp(X - 3, 0, 1);
     for (const k of COL) U[uName[k] || k].value.lerpColors(a[k], b[k], f);
     U.dir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     for (const k of ['haze', 'sunI', 'hemi', 'glint', 'grad']) U[k].value = L(k); U.sunI.value *= glow; U.glint.value *= glow; U.glow.value = glow;
-    U.star.value = X < 3 ? .8 * smoothstep(X, 2.96, 3) : lerp(.8, 1, late); U.starS.value = lerp(1.4, 2.4, late); U.X.value = X; U.t.value = time % 5000;      // vòng 5000 s: nhiễu trôi trọn ô, mọi sin trọn chu kỳ, float không mất chính xác sau nhiều ngày
+    U.star.value = X < 3 ? .8 * smoothstep(X, 2.96, 3) : lerp(.8, 1, late); U.starS.value = lerp(1.4, 2.4, late); U.X.value = X; U.t.value = time % 5000; U.snow.value = snowAt(X) * snowK;      // vòng 5000 s: nhiễu trôi trọn ô, mọi sin trọn chu kỳ, float không mất chính xác sau nhiều ngày
     starM.rotation.y = Math.atan2(camera.position.x, camera.position.z) * .85;                                            // sao xoay theo máy, không bao giờ thấy cạnh mỏng
     tree.rotation.z = Math.sin(time * .8997521) * .0026;
+    if (snowM) { snowM.visible = U.snow.value > .001; camera.getWorldDirection(U.eye.value).multiplyScalar(15).add(camera.position); }
     sortPuffs(); renderer.info.reset();
     const bl = X < 3 ? .6 * clamp((X - 2.7) / .3, 0, 1) : lerp(.6, .8, late);
     if (post && tier < 3) { post.bloom.enabled = bl > .01; post.bloom.strength = bl * .16; post.composer.render(); } else renderer.render(scene, camera);
