@@ -438,6 +438,140 @@ async function build() {
       { transparent: true, depthWrite: false, toneMapped: hq, defines: { GLOW: 1 } }), 9); }
   const snowAt = (X) => .16 * smoothstep(X, 2.965, 3) + .84 * smoothstep(X, 3.03, 3.7);
 
+  /* ───────── 3f. ÔNG GIÀ NOEL: xe trượt + 5 tuần lộc lượn quanh nửa trên cây. Ba lệnh vẽ: tuần lộc (instancing), xe + ông già + dây cương, bụi vàng + mũi đỏ.
+     Da thịt, áo, râu, túi nặn bằng trường khoảng cách (surface nets) nên liền khối; sừng, chân, càng, viền là ống thuôn. Hệ trục riêng: +x tiến, +y lên, +z phải.
+     Bốn ma trận rig = xe, đôi sau, đôi trước, con dẫn đầu; cả bốn chạy trên cùng một đường bay nên đoàn tự uốn theo khúc vòng */
+  const xe = NHE ? null : (() => {
+    const len = Math.hypot, len3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c), smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+    const cap = (x, y, z, r, X, Y, Z, q) => { const a = X - x, b = Y - y, c = Z - z, l = a * a + b * b + c * c; return (u, v, w) => { const h = clamp(((u - x) * a + (v - y) * b + (w - z) * c) / l, 0, 1); return len3(u - x - a * h, v - y - b * h, w - z - c * h) - r - (q - r) * h; }; };
+    const ell = (x, y, z, a, b, c) => (u, v, w) => { u -= x; v -= y; w -= z; const k = len3(u / a, v / b, w / c), g = len3(u / a / a, v / b / b, w / c / c); return g < 1e-6 ? -Math.min(a, b, c) : k * (k - 1) / g; };
+    const blob = (k, sym, ...f) => (x, y, z) => { if (sym) z = Math.abs(z); let d = f[0](x, y, z); for (let i = 1; i < f.length; i++) d = smin(d, f[i](x, y, z), k); return d; };
+    // Trường khoảng cách → lưới: một đỉnh mỗi ô có mặt đi qua, kéo về đúng mặt, pháp tuyến = đạo hàm
+    const nets = (f, lo, hi, c) => { const n = lo.map((v, i) => Math.ceil((hi[i] - v) / c) + 1), id = (i, j, k) => i + n[0] * (j + n[1] * k), D = new Float32Array(n[0] * n[1] * n[2]), at = new Int32Array(D.length).fill(-1), p = [], nn = [], ix = [];
+      for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) D[id(i, j, k)] = f(lo[0] + i * c, lo[1] + j * c, lo[2] + k * c);
+      const grad = (x, y, z) => { const e = .004, a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), g = f(x, y, z + e) - f(x, y, z - e), l = len3(a, b, g) || 1; return [a / l, b / l, g / l]; };
+      for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { let s = 0, x = 0, y = 0, z = 0;
+        for (let e = 0; e < 12; e++) { const ax = e >> 2, u = e & 1, v = e >> 1 & 1, a = ax === 0 ? [0, u, v] : ax === 1 ? [u, 0, v] : [u, v, 0], b = [...a]; b[ax] = 1; const da = D[id(i + a[0], j + a[1], k + a[2])], db = D[id(i + b[0], j + b[1], k + b[2])]; if (da < 0 === db < 0) continue; const t = da / (da - db); x += lerp(a[0], b[0], t); y += lerp(a[1], b[1], t); z += lerp(a[2], b[2], t); s++; }
+        if (!s) continue; let q = [lo[0] + (i + x / s) * c, lo[1] + (j + y / s) * c, lo[2] + (k + z / s) * c]; for (let r = 0; r < 2; r++) { const g = grad(...q), d = clamp(f(...q), -c * .6, c * .6); q = q.map((v, m) => v - g[m] * d); } at[id(i, j, k)] = p.length / 3; p.push(...q); nn.push(...grad(...q)); }
+      for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) { const a = D[id(i, j, k)] < 0; for (const [e, q] of [[id(i + 1, j, k), [id(i, j, k), id(i, j - 1, k), id(i, j - 1, k - 1), id(i, j, k - 1)]], [id(i, j + 1, k), [id(i, j, k), id(i - 1, j, k), id(i - 1, j, k - 1), id(i, j, k - 1)]], [id(i, j, k + 1), [id(i, j, k), id(i - 1, j, k), id(i - 1, j - 1, k), id(i, j - 1, k)]]]) if (a !== D[e] < 0) { const [A, B, E, F] = q.map((v) => at[v]); ix.push(A, B, E, A, E, F); } }
+      return { p, n: nn, ix }; };
+    // Ống thuôn dọc đường cong; rad(u) → bán kính, hai đầu tự khép
+    const tube = (pts, rad, seg, side = 6, flat = 1) => { const cv = new THREE.CatmullRomCurve3(pts.map((q) => V(...q)), false, 'centripetal'), p = [], n = [], ix = []; let T0 = cv.getTangent(0), A = V(0, 0, 1); if (Math.abs(T0.z) > .8) A.set(0, 1, 0); A.addScaledVector(T0, -A.dot(T0)).normalize();
+      for (let i = 0; i <= seg; i++) { const u = i / seg, c = cv.getPoint(u), t = cv.getTangent(u); A.addScaledVector(t, -A.dot(t)).normalize(); const B = V().crossVectors(t, A), r = typeof rad === 'number' ? rad : rad(u);
+        for (let j = 0; j < side; j++) { const a = j / side * 6.28319, x = Math.cos(a), y = Math.sin(a); p.push(c.x + (A.x * x * flat + B.x * y) * r, c.y + (A.y * x * flat + B.y * y) * r, c.z + (A.z * x * flat + B.z * y) * r); n.push(A.x * x + B.x * y * flat, A.y * x + B.y * y * flat, A.z * x + B.z * y * flat); if (i < seg) { const a0 = i * side + j, b0 = i * side + (j + 1) % side; ix.push(a0, b0, a0 + side, b0, b0 + side, a0 + side); } } }
+      return { p, n, ix }; };
+    const key = (...k) => (u) => { const x = u * (k.length - 1), i = Math.min(x | 0, k.length - 2); return lerp(k[i], k[i + 1], x - i); };
+    const ball = (x, y, z, r, a = 7, b = 5) => { const g = new THREE.SphereGeometry(1, a, b), q = g.attributes.position.array, p = [], s = Array.isArray(r) ? r : [r, r, r]; for (let i = 0; i < q.length; i += 3) p.push(x + q[i] * s[0], y + q[i + 1] * s[1], z + q[i + 2] * s[2]); return { p, n: [...g.attributes.normal.array], ix: [...g.index.array] }; };
+    const ring = (c, ax, a, b, r, seg = 14, side = 5, flat = 1) => { const X = V(...ax).normalize(), Z = V(0, 0, 1), Y = V().crossVectors(Z, X), p = [], n = [], ix = [];       // vòng elip quanh trục ax: đai cổ, đai bụng, vành mũ, cổ tay
+      for (let i = 0; i < seg; i++) { const t = i / seg * 6.28319, o = Y.clone().multiplyScalar(Math.cos(t)).addScaledVector(Z, Math.sin(t)), e = V(...c).addScaledVector(Y, Math.cos(t) * a).addScaledVector(Z, Math.sin(t) * b); for (let j = 0; j < side; j++) { const s = j / side * 6.28319, u = Math.cos(s), v = Math.sin(s); p.push(...e.clone().addScaledVector(o, u * r).addScaledVector(X, v * r * flat).toArray()); n.push(...o.clone().multiplyScalar(u * flat).addScaledVector(X, v).normalize().toArray()); const A = i * side + j, B = i * side + (j + 1) % side, E = (i + 1) % seg * side; ix.push(A, B, E + j, B, E + (j + 1) % side, E + j); } } return { p, n, ix }; };
+    const box = (c, s, ry, rz) => { const g = new THREE.BoxGeometry(...s).rotateZ(rz).rotateY(ry).translate(...c); return { p: [...g.attributes.position.array], n: [...g.attributes.normal.array], ix: [...g.index.array] }; };
+    const flipZ = (g) => ({ p: g.p.map((v, i) => i % 3 === 2 ? -v : v), n: g.n.map((v, i) => i % 3 === 2 ? -v : v), ix: g.ix });
+    // Gộp: cl = màu tuyến tính, mt = (kim loại, độ hở), jo = khớp
+    const kit = () => { const P = [], N = [], K = [], M = [], J = [], B = [], I = []; return { add(g, col, metal = 0, jo = null, ao = null, pB = null) { const b = P.length / 3, fix = typeof col === 'string' ? C(col).toArray() : null;
+        for (let i = 0; i < g.p.length; i += 3) { const q = [g.p[i], g.p[i + 1], g.p[i + 2]], n = [g.n[i], g.n[i + 1], g.n[i + 2]]; P.push(...q); N.push(...n); K.push(...(fix || col(...q, ...n))); M.push(metal, ao ? ao(...q, ...n) : 1); J.push(...(jo ? jo(...q, i / 3) : [0, 0, 0, 0])); B.push(...(pB ? pB(...q, i / 3) : q)); }
+        for (let i = 0; i < g.ix.length; i += 3) { const [x, y, z] = [g.ix[i], g.ix[i + 1], g.ix[i + 2]], v = (k, m) => g.p[k * 3 + m], a = [0, 1, 2].map((m) => v(y, m) - v(x, m)), e = [0, 1, 2].map((m) => v(z, m) - v(x, m)), f = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]], s = [0, 1, 2].reduce((t, m) => t + f[m] * (g.n[x * 3 + m] + g.n[y * 3 + m] + g.n[z * 3 + m]), 0); if (!pB && len3(...f) < 1e-9) continue; I.push(b + x, b + (s < 0 ? z : y), b + (s < 0 ? y : z)); } },
+      geo(g = new THREE.BufferGeometry()) { const f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', P, 3); f('normal', N, 3); f('cl', K, 3); f('mt', M, 2); f('jo', J, 4); f('pB', B, 3); g.setIndex(I); return g; } }; };
+    const mixC = (a, b, k) => a.map((v, i) => lerp(v, b[i], clamp(k, 0, 1))), lin = (h) => C(h).toArray(), GOLD = '#d9a441', SON = '#b8322a', KEM = '#f6ead9';
+
+    /* Tuần lộc: thân + cổ + đầu một khối liền; chân hai khớp, sừng to hơn thật để đọc ra dáng từ xa */
+    const deer = kit(), fur = lin('#b48659'), dark = lin('#5e3d2a'), pale = lin('#f0dcba');
+    const nod = (x, y) => [0, smoothstep((x - .26) * .8 + (y - .06) * .6, 0, .22), 0, 0];
+    deer.add(nets(blob(.09, 1, cap(-.24, .025, 0, .135, .16, .02, 0, .145), ell(.2, -.005, 0, .155, .175, .125), cap(.25, .07, 0, .115, .42, .33, 0, .072), cap(.43, .375, 0, .082, .6, .3, 0, .05), ell(.35, .08, 0, .085, .13, .075), ell(-.27, -.04, .07, .115, .15, .065), ell(.2, -.07, .075, .085, .13, .055), cap(-.38, .1, 0, .045, -.45, .175, 0, .026)), [-.54, -.26, -.24], [.72, .52, .24], .05),
+      (x, y, z, a, b) => { let c = mixC(fur, dark, smoothstep(b, .3, 1) * .3 + smoothstep(x, .5, .62) * .6); c = mixC(c, pale, smoothstep(-b, .35, .95) * .8 * (x < .5 ? 1 : .4)); c = mixC(c, pale, smoothstep(.115 - len((x - .37) * .9, (y - .07) * .75), 0, .05) * .9); return mixC(c, pale, smoothstep(-x, .37, .43)); }, 0, nod, (x, y, z, a, b) => .62 + .38 * smoothstep(b, -.9, .3));
+    for (const s of [0, 1]) { const m = (g) => s ? flipZ(g) : g, leg = (id, ky) => (x, y) => [id + s, 1, smoothstep(-y, -ky - .03, -ky + .03), 0], lc = (x, y) => mixC(mixC(fur, dark, smoothstep(-y, .15, .3)), lin('#1d1210'), smoothstep(-y, .505, .515));
+      deer.add(m(tube([[.19, .01, .06], [.215, -.17, .08], [.2, -.29, .08], [.205, -.4, .08], [.2, -.5, .08], [.212, -.525, .08], [.222, -.57, .08]], key(.02, .058, .034, .025, .022, .036, .0), 7, 5)), lc, 0, leg(1, -.29));
+      deer.add(m(tube([[-.27, .01, .055], [-.215, -.16, .08], [-.255, -.255, .08], [-.325, -.33, .08], [-.31, -.43, .08], [-.3, -.52, .08], [-.28, -.585, .08]], key(.02, .068, .042, .028, .023, .035, .0), 7, 5)), lc, 0, leg(3, -.33));
+      deer.add(m(tube([[.4, .425, .05], [.35, .46, .12], [.3, .47, .19]], key(.012, .036, .03, 0), 4, 4)), '#a87450', 0, nod);
+      deer.add(m(ball(.515, .372, .06, .017, 5, 4)), '#120b0a', .15, nod);
+      const an = '#efd6a8', t = (r, seg, ...q) => deer.add(m(tube(q, key(r, r * .8, r * .15), seg, 4)), an, 0, nod);
+      t(.034, 8, [.405, .43, .035], [.34, .54, .1], [.27, .68, .18], [.31, .83, .23], [.42, .95, .22]); t(.027, 3, [.355, .51, .09], [.47, .56, .115], [.55, .66, .11]); t(.027, 3, [.275, .67, .175], [.18, .73, .215], [.13, .84, .23]); t(.024, 3, [.32, .84, .23], [.26, .92, .25], [.24, 1., .25]); }
+    deer.add(ball(.655, .305, 0, .036, 7, 5), '#241513', 0, (x, y) => [9, nod(x, y)[1], 0, 0]);                                                                                 // mũi: con dẫn đầu đỏ, to hơn, phát sáng
+    deer.add(ring([.308, .1, 0], [.62, .78, 0], .168, .128, .02, 12, 4, 1.7), SON); for (const z of [-.085, 0, .085]) deer.add(ball(.452 - Math.abs(z) * .5, -.018 + Math.abs(z) * .35, z, .028, 5, 4), GOLD, 1);
+    deer.add(ring([.03, .015, 0], [1, 0, 0], .16, .146, .013, 12, 4, 2.8), SON); for (const x of [-.012, .072]) deer.add(ring([x, .015, 0], [1, 0, 0], .168, .154, .0095, 12, 3), GOLD, 1);
+
+    /* Xe trượt: tấm lòng cong liền từ lưng ghế xuống sàn rồi cuộn lên mũi, hai thành phình, viền và càng vàng */
+    const sl = kit(), LO = [[-.67, .83], [-.665, .68], [-.6, .44], [-.47, .2], [-.25, .1], [.05, .08], [.3, .11], [.46, .24], [.545, .42], [.64, .54], [.74, .53]], HI = [[-.67, .83], [-.55, .74], [-.4, .56], [-.2, .43], [0, .37], [.15, .36], [.28, .39], [.4, .47], [.51, .57], [.63, .6], [.74, .53]];
+    const cv = (a) => new THREE.CatmullRomCurve3(a.map((q) => V(q[0], q[1], 0)), false, 'centripetal'), cl = cv(LO), ch = cv(HI), NU = 26, W = .255, wide = (u) => W + .03 * Math.sin(u * 3.1416);
+    { const p = [], n = [], ix = [], NV = 6, uvs = []; for (let i = 0; i <= NU; i++) { const u = i / NU, a = cl.getPoint(u), b = ch.getPoint(u); for (let j = 0; j <= NV; j++) { const v = j / NV; p.push(lerp(a.x, b.x, v), lerp(a.y, b.y, v), wide(u) + .055 * Math.sin(v * 3.1416) * Math.sin(u * 3.1416)); n.push(0, 0, 0); uvs.push(Math.min(v, 1 - v) * a.distanceTo(b)); if (i < NU && j < NV) { const A = i * (NV + 1) + j; ix.push(A, A + 1, A + NV + 1, A + 1, A + NV + 2, A + NV + 1); } } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const q = [...g.attributes.normal.array], sg = q[(3 * (NV + 1) + 3) * 3 + 2] < 0 ? -1 : 1, side = { p, n: q.map((v) => v * sg), ix };
+      for (const o of [side, flipZ(side)]) sl.add(o, '#a3231d', 0, (x, y, z, i) => [7, uvs[i], 0, 0]); }
+    { const p = [], n = [], ix = []; for (let i = 0; i <= NU; i++) { const u = i / NU, a = cl.getPoint(u), t = cl.getTangent(u); for (let j = 0; j < 5; j++) { p.push(a.x, a.y, (j / 2 - 1) * wide(u)); n.push(-t.y, t.x, 0); if (i < NU && j < 4) { const A = i * 5 + j; ix.push(A, A + 1, A + 5, A + 1, A + 6, A + 5); } } } sl.add({ p, n, ix }, '#8f1d1a'); }
+    for (const s of [-1, 1]) { const on = (c, k = 0) => Array.from({ length: 13 }, (_, i) => { const q = c.getPoint(i / 12); return [q.x, q.y, s * (wide(i / 12) + k)]; });
+      sl.add(tube(on(ch), .021, 26, 5), GOLD, 1); sl.add(tube(on(cl), .016, 26, 4), GOLD, 1);
+      const z = s * .25; sl.add(tube([[-.74, -.075, z], [-.6, -.115, z], [-.2, -.12, z], [.3, -.12, z], [.6, -.09, z], [.82, .04, z], [.88, .22, z], [.79, .34, z], [.68, .29, z], [.7, .19, z], [.765, .2, z]], key(.008, .022, .022, .022, .022, .022, .022, .02, .018, .016, .0), 30, 5), GOLD, 1);
+      for (const [a, b] of [[-.42, -.36], [.22, .3]]) sl.add(tube([[a - .06, -.11, z], [a, -.02, z * 1.04], [b, .13, z]], .014, 5, 5), GOLD, 1); sl.add(tube([[-.5, .0, z], [-.1, -.03, z], [.42, .0, z]], .011, 6, 4), GOLD, 1);
+      sl.add(tube([[-.47, .47, s * .315], [-.36, .3, s * .335], [-.2, .22, s * .34], [-.08, .27, s * .34], [-.11, .335, s * .335], [-.17, .3, s * .34]], key(.004, .012, .014, .012, .01, .006), 14, 4), GOLD, 1); sl.add(tube([[.46, .42, s * .3], [.36, .25, s * .33], [.2, .19, s * .34], [.07, .24, s * .34], [.1, .31, s * .335], [.16, .28, s * .34]], key(.004, .012, .014, .012, .01, .006), 14, 4), GOLD, 1); }
+    for (const q of [LO[0], LO[10]]) sl.add(tube([[q[0], q[1], -W - .035], [q[0], q[1], -W - .03], [q[0], q[1], 0], [q[0], q[1], W + .03], [q[0], q[1], W + .035]], key(0, .026, .026, .026, 0), 8, 6), GOLD, 1);
+    // Túi quà và ba gói nhô lên miệng túi
+    sl.add(nets(blob(.1, 0, ell(-.355, .47, 0, .175, .26, .215), ell(-.35, .64, .01, .165, .2, .19), ell(-.4, .6, .12, .09, .12, .1), ell(-.3, .5, -.13, .1, .14, .09)), [-.66, .08, -.32], [-.08, .94, .32], .066), (x, y, z) => mixC(lin('#c9965a'), lin('#8a5a34'), .5 + .5 * Math.sin(z * 34 + x * 9 + Math.sin(y * 13)) * smoothstep(y, .5, .8)), 0, null, (x, y) => .5 + .5 * smoothstep(y, .3, .7));
+    sl.add(ring([-.345, .8, .01], [.12, 1, 0], .125, .14, .026, 14, 5), '#9a6a3a');
+    for (const [c, s, y, z, a, b] of [[[-.41, .875, .075], [.15, .16, .15], .5, .22, KEM, SON], [[-.3, .87, .09], [.1, .15, .1], -.3, -.25, '#b9789a', KEM], [[-.34, .88, -.07], [.15, .2, .14], .2, -.12, '#2f6a4a', GOLD]]) { sl.add(box(c, s, y, z), a); sl.add(box(c, [s[0] * 1.03, s[1] * 1.03, s[2] * .24], y, z), b, b === GOLD ? 1 : 0); sl.add(box(c, [s[0] * .24, s[1] * 1.03, s[2] * 1.03], y, z), b, b === GOLD ? 1 : 0); }
+    // Ông già Noel: ngồi trước túi, tay trái nắm cương, tay phải vẫy phía trước (thấp hơn cằm, để không góc máy nào che mặt)
+    { const o = .07, wave = (x, y, z) => [5, smoothstep(z, .15, .27), 0, 0], S = (f, lo, hi, c, col, jo, ao) => sl.add(nets(f, lo, hi, c), col, 0, jo, ao);
+      S(blob(.07, 0, ell(o, .42, 0, .2, .22, .205), ell(o - .01, .58, 0, .155, .15, .17), cap(o + .02, .3, .1, .1, o + .28, .3, .1, .08), cap(o + .02, .3, -.1, .1, o + .28, .3, -.1, .08), cap(o - .01, .63, -.13, .075, o + .14, .5, -.235, .062), cap(o + .14, .5, -.235, .062, o + .31, .56, -.13, .05), cap(o, .63, .13, .078, o + .18, .55, .3, .064), cap(o + .18, .55, .3, .064, o + .39, .66, .42, .052)), [-.2, .14, -.36], [.58, 1., .54], .054, '#c42a20', wave, (x, y) => .55 + .45 * smoothstep(y, .3, .55));
+      sl.add(ring([o + .4, .666, .426], [1, .52, .55], .052, .052, .028, 9, 5), KEM, 0, wave); sl.add(ball(o + .462, .712, .462, [.05, .062, .05], 7, 6), '#24523b', 0, wave); sl.add(ball(o + .455, .745, .43, [.024, .032, .024], 5, 4), '#24523b', 0, wave);
+      sl.add(ring([o + .315, .562, -.128], [1, .2, 0], .046, .046, .025, 9, 5), KEM); sl.add(ball(o + .375, .575, -.12, [.055, .045, .045], 7, 6), '#24523b');
+      sl.add(ring([o, .44, 0], [0, 1, 0], .2, .205, .02, 16, 4, 1.6), '#1c1413'); sl.add(box([o + .212, .44, 0], [.02, .07, .085], 0, 0), GOLD, 1);
+      sl.add(ball(o + .035, .815, 0, [.118, .125, .115], 10, 8), '#f0b797'); sl.add(ball(o + .165, .82, 0, .03, 6, 5), '#e58b72'); for (const z of [-.046, .046]) { sl.add(ball(o + .142, .853, z, .0155, 6, 4), '#160d0c', .1); sl.add(ball(o + .137, .888, z * 1.15, [.018, .013, .032], 6, 4), KEM); sl.add(ball(o + .108, .81, z * 1.5, [.028, .026, .026], 6, 4), '#ea9a7c'); }
+      S(blob(.035, 1, ell(o + .07, .7, 0, .1, .125, .11), cap(o + .1, .66, 0, .075, o + .13, .52, 0, .028), ell(o + .03, .77, .095, .06, .085, .036), ell(o - .045, .78, .0, .085, .1, .118), cap(o + .155, .787, .012, .026, o + .13, .762, .088, .014), ell(o + .1, .63, .06, .05, .07, .04)), [-.1, .44, -.18], [.28, .94, .18], .037, KEM, null, (x, y, z, a, b) => .72 + .28 * smoothstep(b, -.8, .4));
+      sl.add(tube([[o + .02, .9, 0], [o - .005, .99, 0], [o - .05, 1.09, .01], [o - .13, 1.16, .03], [o - .22, 1.14, .06], [o - .27, 1.06, .08]], key(.124, .108, .08, .056, .04, .03), 9, 9), '#c42a20'); sl.add(ring([o + .022, .912, 0], [-.22, 1, 0], .113, .115, .035, 14, 5), KEM); sl.add(ball(o - .285, 1.02, .085, .052, 8, 6), KEM); }
+    // Dây cương: hai đường từ tay ông già qua vòng cổ từng hàng; mỗi đốt nối hai ma trận nên không bao giờ hở
+    { const seg = 7, sd = 3; for (const s of [-1, 1]) for (const [a, b, A, B, sag] of [[0, 1, [.46, .585, -.11 + s * .02], [.27, .16, s * .37], .1], [1, 2, [.27, .16, s * .37], [.27, .16, s * .37], .07], [2, 3, [.27, .16, s * .37], [.27, .14, s * .125], .07], [0, 1, [.7, .2, s * .2], [.03, .06, s * .115], .03]]) { const p = [], q = [], n = [], ix = [], J = [];
+        for (let i = 0; i <= seg; i++) for (let j = 0; j < sd; j++) { const t = j / sd * 6.28319, c = Math.cos(t), e = Math.sin(t); p.push(A[0], A[1] + c * .008, A[2] + e * .008); q.push([B[0], B[1] + c * .008, B[2] + e * .008]); n.push(0, c, e); J.push([10 + a, b, i / seg, sag]); if (i < seg) { const u = i * sd + j, v = i * sd + (j + 1) % sd; ix.push(u, v, u + sd, v, v + sd, u + sd); } }
+        sl.add({ p, n, ix }, GOLD, 1, (x, y, z, i) => J[i], null, (x, y, z, i) => q[i]); } }
+
+    U.rig = uv([0, 1, 2, 3].map(() => new THREE.Matrix4())); U.gait = uv(0); U.veil = uv(0);
+    const HEAD = 'attribute vec3 cl,pB; attribute vec4 jo; attribute vec2 mt; uniform mat4 rig[4]; uniform float gait; varying vec3 w,n,k; varying vec4 m; void rot(inout vec2 p, float a){ float c = cos(a), s = sin(a); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c); }';
+    const TOY = `uniform float veil; varying vec3 w,n,k; varying vec4 m;                                 // m = (kim loại, độ hở, tự sáng, khoảng cách tới mép thành xe)
+      void main(){ vec3 v = normalize(cameraPosition-w), N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 T = k; float metal = m.x, ao = m.y, up = N.y*.5+.5;
+        if (m.w > 0.) { float e = abs(m.w-.05), f = fwidth(m.w); float g = smoothstep(.007+f, .007, e); T = mix(T, vec3(.69,.37,.053), g); metal = g; }
+        float nl = dot(N, dir), nv = max(dot(N, v), 0.), back = max(dot(-v, dir), 0.);
+        vec3 c = T*((mix(shadeC, top, up)*1.35+hor*.75)*(hemi*.8+.22)*ao+sun*sunI*pow(max(nl*.6+.4, 0.), 1.5)*ao*.9);
+        vec3 q = vec3(0., clamp(w.y-1., 3., 8.), 0.)-w; float d = length(q); q /= d; float la = lampLow()*2.2/(1.+d*d*.055);                         // ánh đèn hắt từ cây
+        c += T*warm*vec3(1.,.86,.62)*la*pow(max(dot(N, q)*.62+.38, 0.), 1.4)*mix(.6, 1., ao);
+        c += T*(hor*.62+warm*.30)*nv*mix(.7, 1., ao)*(.55+.45*smoothstep(-.4, .5, N.y));                                                              // sáng bù phía người xem
+        c += warm*vec3(1.,.8,.5)*la*pow(1.-nv, 2.2)*(.15+pow(max(dot(-v, q), 0.), 2.))*max(dot(N, q)+.35, 0.)*(.12+T*.9)*(1.-metal);                   // viền ấm khi cây ở phía sau
+        float rim = pow(1.-nv, 2.6); c += (hor*.55+sun*sunI*(.25+pow(back, 3.)*1.1))*rim*smoothstep(-.7, .5, nl+N.y*.5)*(.22+T*.8)*(1.-metal);
+        if (metal > .01) { vec3 r = reflect(-v, N), e = mix(mix(shadeC, cloudC, .5)*.8, skyBase(normalize(vec3(r.x, abs(r.y)+.02, r.z))), smoothstep(-.25, .15, r.y)); e = e*1.15+warm*la*(.35+2.2*pow(max(dot(r, q), 0.), 10.))+sun*sunI*pow(max(dot(r, dir), 0.), 24.)*1.4; c = mix(c, T*(e*1.35+.05)+vec3(.02), metal*.9); }
+        c = mix(c, vec3(1.25,.05,.02)*(.55+.6*nv), m.z);
+        gl_FragColor = vec4(mix(air(c, w), skyBase(normalize(w-cameraPosition)), veil), 1.);`;
+    const dg = new THREE.InstancedBufferGeometry(); deer.geo(dg); const herd = [[1, .25, 0], [1, -.25, .37], [2, .25, .62], [2, -.25, .21], [3, 0, .8]];
+    dg.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(herd.flatMap(([s, z, p]) => [s, z, p, s === 3 ? 1 : 0])), 4)); dg.instanceCount = 5;
+    const grp = new THREE.Group(); scene.add(grp);
+    mesh(dg, shader(HEAD + `attribute vec4 aI; void main(){ vec3 p = position, N = normal; float a = 6.2831853*(gait+aI.z), id = jo.x; k = cl; m = vec4(mt, 0., 0.);
+        if (id > .5 && id < 4.5) { bool f = id < 2.5; float s = a+(f ? 0. : 3.5)+(mod(id, 2.) < .5 ? 2.5 : 0.), up = max(cos(s), 0.); vec2 h = f ? vec2(.2,-.05) : vec2(-.26,-.05), e = f ? vec2(.2,-.29) : vec2(-.325,-.33);
+          float A = f ? .42+.62*sin(s) : -.30+.55*sin(s), B = f ? -.30-1.15*up : .12+.55*up; p.xy -= e; rot(p.xy, B*jo.z); p.xy += e-h; rot(p.xy, A); p.xy += h; rot(N.xy, B*jo.z+A); }
+        else { if (id > 8.5 && aI.w > .5) { p = vec3(.665,.31,0.)+(p-vec3(.655,.305,0.))*1.45; m.z = 1.; } float b = jo.y*(.07*sin(a*1.+1.)-.03); p.xy -= vec2(.26,.08); rot(p.xy, b); p.xy += vec2(.26,.08); rot(N.xy, b); }
+        rot(p.xy, .06*sin(a+.6)); p.z += aI.y; p.y += .022*sin(a+2.); mat4 R = rig[int(aI.x+.5)]; w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`, TOY, { side: THREE.DoubleSide }), 0, grp);
+    mesh(sl.geo(), shader(HEAD + `void main(){ vec3 p = position, N = normal; k = cl; m = vec4(mt, 0., 0.); mat4 R = rig[0];
+        if (jo.x > 9.5) { mat4 A = rig[int(jo.x-9.5)], B = rig[int(jo.y+.5)]; float u = jo.z; w = mix((A*vec4(p, 1.)).xyz, (B*vec4(pB, 1.)).xyz, u); w.y -= jo.w*4.*u*(1.-u); n = normalize(mat3(A)*N); w += n*max(0., distance(w, cameraPosition)/projectionMatrix[1][1]*.0011-.008); }
+        else { if (jo.x > 6.5) m.w = max(jo.y, 1e-4); else if (jo.x > 4.5) { float b = jo.y*(.05+.15*sin(gait*2.0943951)); p.xy -= vec2(.09,.62); rot(p.xy, b); p.xy += vec2(.09,.62); rot(N.xy, b); } w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; }
+        gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`, TOY, { side: THREE.DoubleSide }), 0, grp);
+
+    // Bụi vàng: hạt sinh ở đuôi xe, ở lại trên đường bay cũ, loang ra, rơi nhẹ rồi tắt. Phần tử 0 là quầng mũi đỏ
+    const ND = small ? 90 : 130, aD = new THREE.InstancedBufferAttribute(new Float32Array(ND * 4), 4), aE = new THREE.InstancedBufferAttribute(new Float32Array(ND * 2), 2), seeds = Array.from({ length: ND }, () => [rnd(), rnd() * 6.28, Math.sqrt(rnd()), .5 + rnd(), 1 + (rnd() * 4 | 0)]); aD.setUsage(THREE.DynamicDrawUsage); aE.setUsage(THREE.DynamicDrawUsage);
+    mesh(quadI({ aD, aE }, ND), shader('attribute vec4 aD; attribute vec2 aE; varying vec2 u,e; void main(){ u = position.xy; e = aE; vec4 p = viewMatrix*vec4(aD.xyz, 1.); float px = projectionMatrix[1][1]*400./max(-p.z, .1); p.xy += u*max(aD.w, 1.3/px); p.z += e.y > .5 ? .12 : 0.; gl_Position = projectionMatrix*p; }',
+      `varying vec2 u,e; void main(){ float d = length(u), a = (exp(-d*d*5.)*.5+exp(-d*d*28.))*smoothstep(1., .6, d)*e.x; vec3 c = mix(vec3(1.,.66,.24), vec3(1.,.07,.02), e.y); ${hq ? 'gl_FragColor = vec4(c*a*1.9, 1.);' : 'gl_FragColor = vec4(c+vec3(0.,.12,.16)*a*(1.-e.y), min(a*1.5, 1.));'}`, { ...glowO, defines: { GLOW: 1 } }), 8, grp);
+
+    /* Đường bay trong toạ độ cực quanh cây: vòng elip nghiêng + quãng dôi bán kính khi bay vào (g1) và bay đi (g2), cả hai theo hàm mũ. Bán kính không bao giờ nhỏ hơn vòng lượn
+       nên không thể xuyên tán; vận tốc vòng và vận tốc hướng tâm vuông góc nhau nên hướng bay không bao giờ gấp khúc. Ở xa thì góc quay chậm lại (SPR) để bay gần như thẳng */
+    const OM = 2 * Math.PI / 30, LA = .35, FAR = 420, SPR = 6, st = { th: 0, g1: 0, g2: 0, k: 1 }, NT = 56, DS = .2, AHEAD = 13, tab = new Float32Array(NT * 3), orb = {};
+    const where = (dt) => { const a = st.th + OM * dt / (1 + (st.g1 + st.g2) / SPR), g = st.g1 * Math.exp(-LA * dt) + st.g2 * Math.exp(LA * dt); return [Math.sin(a) * (orb.a * st.k + g), orb.y - orb.t * Math.cos(a - .2) + g * .062, Math.cos(a) * (orb.b * st.k + g)]; };
+    const at = (s, o = V()) => { const f = clamp(s / DS + AHEAD, 0, NT - 1.001), i = f | 0, u = f - i, a = i * 3; return o.set(lerp(tab[a], tab[a + 3], u), lerp(tab[a + 1], tab[a + 4], u), lerp(tab[a + 2], tab[a + 5], u)); };
+    const OFF = [-1.62, -.3, .72, 1.68], T = V(), Y = V(), Z = V(), Q = V(), E = V(), noseP = V();
+    return { grp, st, FAR, OM, LA, SPR, sunward: () => Math.atan2(U.dir.value.x, U.dir.value.z),
+      put(time) {                                          // st đã đặt: dựng đường bay quanh đoàn, đặt bốn ma trận, rắc bụi
+        const q = clamp((camera.aspect - .5) / .75, 0, 1), sc = lerp(.8, .95, q); Object.assign(orb, { a: lerp(3.7, 6.2, q), b: lerp(3.7, 5.6, q), y: lerp(8.8, 8.1, q), t: lerp(.6, 1.15, q) });
+        const go = (from, n, dir) => { let dt = 0, p = where(0); tab.set(p, from * 3); for (let i = 1; i <= n; i++) { const e = .02, r = where(dt + e), v = len3(r[0] - p[0], r[1] - p[1], r[2] - p[2]) / e; dt += dir * DS / Math.max(v, .05); p = where(dt); tab.set(p, (from + dir * i) * 3); } };
+        go(AHEAD, NT - 1 - AHEAD, 1); go(AHEAD, AHEAD, -1);
+        U.gait.value = time * 1.4 % 3000; U.veil.value = smoothstep(st.g1 + st.g2, 150, 400);
+        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; at(s, Q); at(s + .5, T); at(s - .5, E); const cv = T.clone().add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(cv.dot(Z) * 1.7, -.55, .55) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
+          const c = Math.cos(roll), r = Math.sin(roll); E.copy(Y).multiplyScalar(c).addScaledVector(Z, r); Z.multiplyScalar(c).addScaledVector(Y, -r); Q.addScaledVector(UP, .05 * Math.sin(time * 2.5132741 - i * 1.1) + .09 * Math.sin(time * .8377580 - i * .5)); U.rig.value[i].makeBasis(T, E, Z).scale(E.set(sc, sc, sc)).setPosition(Q); }
+        noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (time * 1.4 + .8) + .6), 0).applyMatrix4(U.rig.value[3]); const fade = 1 - U.veil.value; aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, (hq ? .42 : .7) * fade, 1);
+        for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, fade * smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)), 0); }
+        aD.needsUpdate = aE.needsUpdate = true; } };
+  })();
+
   await step(0.62);
   /* ───────── 4. NỘI SUY ───────── */
   const COL = ['top', 'hor', 'sun', 'cloud', 'lit', 'shade'], uName = { cloud: 'cloudC', lit: 'litC', shade: 'shadeC' };
@@ -499,9 +633,24 @@ async function build() {
     starM.rotation.y = Math.atan2(camera.position.x, camera.position.z) * .85;                                            // sao xoay theo máy, không bao giờ thấy cạnh mỏng
     tree.rotation.z = Math.sin(time * .8997521) * .0026;
     if (snowM) { snowM.visible = U.snow.value > .001; camera.getWorldDirection(U.eye.value).multiplyScalar(15).add(camera.position); }
+    if (xe) ride(X, time);
     sortPuffs(); renderer.info.reset();
     const bl = X < 3 ? .6 * clamp((X - 2.7) / .3, 0, 1) : lerp(.6, .8, late);
     if (post && tier < 3) { post.bloom.enabled = bl > .01; post.bloom.strength = bl * .16; post.composer.render(); } else renderer.render(scene, camera);
+  }
+  /* Đoàn xe: cuộn tới sau 3,02 thì từ phía mặt trời bay vào, 3,74 đã nhập vòng; phi = góc lượn thêm theo thời gian, giữ trong −π…π. Cuộn ngược thì phi được thu về
+     theo m: đoàn lượn trở lại phía mặt trời rồi bay đi. Hình nền: mỗi 187,5 s ghé một chuyến 56 s (vào, một vòng, ra), chỉ những chuyến xuất phát trong khoảng
+     18:05–23:30; tau là đồng hồ góc đã trừ quãng bay thẳng. Bản tĩnh: một tư thế chọn sẵn */
+  const POSE = -2.02, CYC = 187.5, TRIP = 56; let phi = 0, was = 0;
+  function ride(X, time) {
+    const s = xe.st, still = reduce || lazy; let on; s.k = 1; s.g1 = s.g2 = 0; s.th = POSE;
+    if (NEN) { const h = hour(), fast = qs.has('nhanh') && fixed === null, v = qs.has('xe') ? parseFloat(qs.get('xe')) || 0 : fast ? (h - 18.1) / 5.3 * TRIP : time % CYC, h0 = fast || still ? h : h - v / 3600;
+      on = h0 >= 18.083 && h0 < 23.48 && (still || v >= 0 && v < TRIP);
+      if (!still) { s.g1 = xe.FAR * Math.exp(-xe.LA * v); s.g2 = xe.FAR * Math.exp(xe.LA * (v - TRIP)); const tau = v + (Math.log(1 + s.g1 / xe.SPR) - Math.log(1 + s.g2 / xe.SPR) - Math.log(1 + xe.FAR / xe.SPR)) / xe.LA; s.th = xe.sunward() + xe.OM * tau; }
+    } else { const m = clamp((X - 3.02) / .72, 0, 1); on = m > 0; phi = on && !lazy ? Math.min(phi + clamp(time - was, 0, .1) * xe.OM * smoothstep(m, 0, .5), 3.3) : 0; was = time; if (m === 1 && phi > Math.PI) phi -= 2 * Math.PI;
+      s.th = lerp(xe.sunward(), POSE, smoothstep(m, .3, 1)) + phi * smoothstep(m, .5, 1); s.g1 = xe.FAR * Math.exp(-3.2 * m) * (1 - m) * (1 - m);
+      if (reduce && X === 3) { on = true; s.g1 = 0; [s.th, s.k] = portrait.matches ? [-2.12, 1.3] : [-2.38, 1.8]; } }                  // giảm chuyển động, chương 4: bay ngang nền trời phía trên mặt trời
+    xe.grp.visible = on; if (on) xe.put(still ? 0 : time);
   }
   const h1 = $('h1.title'), endT = $('p.title');
   if (hq) {                                            // hậu kỳ chỉ cho máy tính, chỉ nạp khi cần
