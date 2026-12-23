@@ -121,7 +121,7 @@ const ANH = [
 /* Nhạc nền: file trong nhac/, chọn bằng ?nhac=<tên file>, ?nhac=tat để tắt. Các bản có sẵn là bản thu thuộc phạm vi công cộng. Thả thêm nhac/<tên>.mp3 là gọi được ngay */
 const NHAC = { jingle:'Jingle Bells', demthanh:'Đêm Thánh Vô Cùng', merry:'We Wish You a Merry Christmas', joy:'Joy to the World', holy:'O Holy Night', deck:'Deck the Halls' };
 /* Quà trong hộp: lần bóc đầu tiên trên máy này ra món 0, các lần sau lần lượt món 1, 2, 3 rồi quay vòng. ?qua=lai để đếm lại từ đầu */
-const QUA = [{ s:'Tiền mặt', n:'100.000 ₫' }, { s:'Bạn bóc được', n:'iPhone 18' }, { s:'Bạn bóc được', n:'iPad' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa', c:'Ảnh: PhiLinhPhiLan, Nguyen Duc Loi (CC BY 2.0)' }];
+const QUA = [{ s:'Tiền mặt', n:'100.000 ₫', c:'Ảnh tờ tiền: Ngân hàng Nhà nước Việt Nam' }, { s:'Bạn bóc được', n:'iPhone 18' }, { s:'Bạn bóc được', n:'iPad' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa', c:'Ảnh: PhiLinhPhiLan, Nguyen Duc Loi (CC BY 2.0)' }];
 document.querySelector('p.title').innerHTML = document.querySelector('h1.title').innerHTML;      // chữ cuối trang dùng chung hình trang trí
 const $ = (s) => document.querySelector(s), sections = [...document.querySelectorAll('.ch')];
 const NEN = document.documentElement.classList.contains('nen'), qs = new URLSearchParams(location.search), NHE = NEN && qs.has('nhe');      // NHE: ~10 khung/giây, DPR 1, không hậu kỳ
@@ -789,7 +789,7 @@ async function build() {
   })();
 
   /* ───────── 3g. MÓN QUÀ: bao lì xì, điện thoại, máy tính bảng, ảnh và vé Sa Pa; và chùm giấy màu bắn ra từ hộp ───────── */
-  const anhQua = await Promise.all(['sapa-1', 'sapa-2', 'may'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `qua/${n}.jpg`; })));
+  const anhQua = await Promise.all(['sapa-1', 'sapa-2', 'may', 'tien'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `qua/${n}.jpg`; })));
   const gifts = (() => {
     const paper = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     const grad = (x, x0, y0, x1, y1, ...st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => g.addColorStop(i / (st.length - 1), c)); return g; }, text = (x, s, px, py, font, col, al = 'center') => { x.font = font; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); };
@@ -825,7 +825,8 @@ async function build() {
       for (let i = 0; i < 12; i++) icon(i * 3 + (i >> 2), 116 + (i % 4) * 218, 430 + (i >> 2) * 215, 138); x.fillStyle = 'rgba(255,255,255,.34)'; rr(x, 150, h - 208, w - 300, 172, 56); x.fill(); for (let i = 0; i < 4; i++) icon([1, 0, 5, 6][i], 184 + i * 172, h - 191, 138); });
     const print = (im, cx, name) => paper(1200, 860, (x, w, h) => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, w, h); cover(x, im, 36, 36, w - 72, h - (name ? 160 : 72), cx); if (name) { text(x, name, 60, h - 60, `600 74px ${SER}`, '#24443a', 'left'); text(x, 'Lào Cai, Việt Nam', w - 60, h - 56, `500 44px ${SER}`, '#6a6f66', 'right'); } }), p1 = print(anhQua[1], .55, 'Sa Pa'), p2 = print(anhQua[0], .5, '');
     const tick = paper(1200, 440, (x, w, h) => { x.fillStyle = grad(x, 0, 0, w, h, '#1d5a45', '#123d33'); x.fillRect(0, 0, w, h); x.fillStyle = '#f6ecd4'; x.fillRect(850, 0, 350, h); x.strokeStyle = '#e3b04b'; x.lineWidth = 5; x.strokeRect(24, 24, 800, h - 48); x.setLineDash([10, 14]); x.strokeStyle = '#8c8468'; x.beginPath(); x.moveTo(850, 10); x.lineTo(850, h - 10); x.stroke(); x.setLineDash([]); text(x, 'TOUR SA PA', 70, 125, `700 104px ${SER}`, '#ffe9b8', 'left'); text(x, 'Hà Nội  →  Sa Pa  →  Fansipan', 72, 228, `600 50px ${SER}`, '#fff8e6', 'left'); text(x, '3 ngày 2 đêm · 2 người', 72, 320, `500 50px ${SER}`, '#fff8e6', 'left'); text(x, 'VÉ QUÀ', 1025, 90, `700 58px ${SER}`, '#1d5a45'); for (let i = 0; i < 46; i++) { x.fillStyle = '#222'; x.fillRect(905 + i * 5.3, 170, 1 + (i * 7 % 4), 180); } });
-    const bent = (w, h, k) => { const g = new THREE.PlaneGeometry(w, h, 30, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, k * Math.cos(P.getX(i) / w * 3.1416) + k * .5 * Math.sin(P.getX(i) / w * 7)); g.computeVertexNormals(); return g; };
+    // Ảnh tờ 100.000 thật: 408×184 điểm = 72 dpi ở cỡ 144×65 mm, mức tối đa Nghị định 87/2023 cho ảnh tiền trên mạng. Để trọn tờ, phẳng, không che, không sửa hình. Thiếu ảnh thì dùng tờ cách điệu
+    const bill = mat(0, '#fff', anhQua[3] ? paper(408, 184, (x, w, h) => x.drawImage(anhQua[3], 0, 0, w, h)) : note); bill.side = THREE.FrontSide;
     const lens = (r, z) => group(at(M3(new THREE.CylinderGeometry(r, r * 1.03, .022, 40).rotateX(-1.5708), mat(1, '#c9b7ae', null, .06)), 0, 0, z), at(M3(flatUV(new THREE.CircleGeometry(r * .9, 40), r * 1.8, r * 1.8), mat(3, '#000')), 0, 0, z + .0115));
     const dot3 = (r, col, z) => at(M3(new THREE.CircleGeometry(r, 24), mat(1, col, null, .5)), 0, 0, z);
     const phone = (back) => { const w = .56, h = 1.17, d = .066, body = '#7d2233', g = group(slab(w, h, .098, d, mat(1, body, null, .05), .014), sheet(w - .018, h - .018, .09, d / 2 + .001, mat(1, '#050507', null, .02)), sheet(w - .05, h - .05, .076, d / 2 + .002, mat(2, '#fff', lock)));
@@ -834,7 +835,7 @@ async function build() {
     const pad = () => { const w = .9, h = 1.18, d = .044, g = group(slab(w, h, .066, d, mat(1, '#aeb3bd', null, .07), .01), sheet(w - .014, h - .014, .06, d / 2 + .001, mat(1, '#050507', null, .02)), sheet(w - .075, h - .075, .034, d / 2 + .002, mat(2, '#fff', home))), bk = group(sheet(w - .02, h - .02, .056, .001, mat(1, '#b9bec8', null, .5)), at(slab(.17, .17, .045, .016, mat(1, '#a3a8b3', null, .1), .006), -.33, .47, .006), at(lens(.05, .004), -.33, .47, .012)); bk.rotation.y = Math.PI; bk.position.z = -d / 2; g.add(bk); return g; };
     const pen = () => group(M3(new THREE.CylinderGeometry(.021, .021, .92, 24), mat(1, '#e9eaee', null, .5)), at(M3(new THREE.CylinderGeometry(.021, .004, .075, 24), mat(1, '#f4f4f6', null, .5)), 0, -.497, 0), at(M3(new THREE.SphereGeometry(.021, 20, 12), mat(1, '#e9eaee', null, .5)), 0, .46, 0));
     const ITEM = [
-      [1.3, group(at(M3(bent(1.2, .53, .012), mat(0, '#fff', note)), .02, .24, -.004, 0, 0, .05), at(group(sheet(1.3, .7, .02, .03, mat(0, '#fff', env)), sheet(1.3, .7, .02, -.03, mat(0, '#fff', env))), 0, -.2, 0, 0, 0, -.03))],
+      [1.3, group(at(group(sheet(1.3, .7, .02, 0, mat(0, '#fff', env))), 0, .27, -.03, 0, 0, -.05), at(M3(new THREE.PlaneGeometry(1.24, 1.24 * 65 / 144), bill), .01, -.23, .04, 0, 0, .04))],
       [1.12, group(at(phone(), -.2, -.01, .1, 0, .22, .04), at(phone(), .26, .02, -.12, 0, Math.PI - .3, .06))],
       [1.32, group(at(pad(), -.16, 0, .05, 0, .2, .02), at(pad(), .24, .02, -.16, 0, Math.PI - .34, .05), at(pen(), .33, -.06, .2, 0, 0, -.12))],
       [1.42, group(at(sheet(1.12, .8, .012, 0, mat(0, '#fff', p2)), .13, .12, -.07, 0, -.1, -.13), at(sheet(1.12, .8, .012, 0, mat(0, '#fff', p1)), -.08, .08, 0, 0, .08, .06), at(sheet(.86, .315, .018, 0, mat(0, '#fff', tick)), .2, -.38, .09, -.08, -.05, -.07))],

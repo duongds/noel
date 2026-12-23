@@ -37,7 +37,7 @@ Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc 
 - `sapa-1.jpg`: [Nguyen Duc Loi](https://www.flickr.com/photos/85675121@N04/7862905458), CC BY 2.0
 - `may.jpg`: [ePi.Longo](https://www.flickr.com/photos/56278354@N00/3166187621), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 
-Tờ 100.000 là hình cách điệu, không chép hình tờ tiền thật.
+- `tien.jpg`: mặt sau tờ 100.000 đồng, nguồn Ngân hàng Nhà nước Việt Nam, lấy từ [Wikipedia tiếng Việt](https://vi.wikipedia.org/wiki/T%E1%BA%ADp_tin:100nghins.jpg) (Wikipedia xếp là hình không tự do). Giữ 408×184 điểm, tức 72 dpi ở cỡ thật, theo Nghị định 87/2023/NĐ-CP; đừng thay bằng bản nét hơn hay sửa hình.
 
 ## Ảnh trên cây
 
