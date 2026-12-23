@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <!-- from library: webgl-camera-path -->
+<!-- Ảnh trong hộp quà (đã cắt, nắn thẳng, tách nền; link gốc ở README.md):
+     iPhone 18 Pro và hộp: Olgierd Rudak, CC BY-SA 4.0 · iPad Pro: 茅野ふたば, CC BY-SA 4.0 · Sa Pa: PhiLinhPhiLan và Nguyen Duc Loi, CC BY 2.0
+     Bao lì xì: Biheo2812, CC0 · Tờ 100.000 đồng: Ngân hàng Nhà nước Việt Nam -->
 <html lang="vi">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#a9c6df">
@@ -60,7 +63,7 @@
   .nen #nut, html:not(.anh) #nut .a { display:none; }
   /* Bóc quà: món quà là vật thể 3D trong canvas, hộp thoại chỉ giữ chữ và chặn cuộn */
   #qua { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; outline:none; color:#fff6e3; touch-action:none; overscroll-behavior:contain; background:linear-gradient(transparent 58%, rgb(18 14 40 / .72)); opacity:0; transition:opacity .5s; } #qua::backdrop { background:none; } #qua.mo { opacity:1; }
-  #qua div { position:absolute; left:0; right:0; bottom:max(7svh, 2.5rem); padding:0 1rem; text-align:center; opacity:0; translate:0 14px; transition:opacity .5s, translate .5s; } #qua.ra div { opacity:1; translate:0 0; } #qua p { margin:0; font-variant-numeric:lining-nums; } #qua .ng { font-size:.9rem; opacity:.7; min-height:1.4em; } #qua .nho { font-size:1.25rem; opacity:.85; } #qua .to { font-size:clamp(2.2rem, 6vw, 4rem); line-height:1.1; text-wrap:balance; }
+  #qua div { position:absolute; left:0; right:0; bottom:max(7svh, 2.5rem); padding:0 1rem; text-align:center; opacity:0; translate:0 14px; transition:opacity .5s, translate .5s; } #qua.ra div { opacity:1; translate:0 0; } #qua p { margin:0; font-variant-numeric:lining-nums; } #qua .nho { font-size:1.25rem; opacity:.85; } #qua .to { font-size:clamp(2.2rem, 6vw, 4rem); line-height:1.1; text-wrap:balance; }
   @media (max-width:767px) and (max-aspect-ratio:1/1) { #xem :is(.p, .n) { top:auto; bottom:max(.7rem, env(safe-area-inset-bottom)); translate:none; } #xem .p { left:calc(50% - 56px); } #xem .n { right:calc(50% - 56px); } }
   @media (max-width:767px) and (max-aspect-ratio:1/1) {
     h1.title { top:max(6svh, calc(env(safe-area-inset-top) + 1rem)); left:1.5rem; right:1.5rem; font-size:min(15.5vw,8svh); } nav { right:auto; left:50%; top:auto; bottom:max(.6rem, env(safe-area-inset-bottom)); translate:-50% 0; grid-auto-flow:column; } nav a::before { width:6px; height:6px; } #poster svg { right:auto; left:50%; translate:-50% 0; height:38svh; bottom:24%; }
@@ -84,7 +87,7 @@
   @keyframes lac { 0%, 12%, 100% { rotate:0deg; } 2%, 6% { rotate:-13deg; } 4%, 8% { rotate:13deg; } 10% { rotate:-5deg; } } @keyframes keo { 0%, 100% { transform:none; opacity:.75; } 50% { transform:translateY(8px); opacity:.35; } }
   @media (prefers-reduced-motion:reduce) { #nut .q svg, .keo { animation:none; } }
   /* Điện thoại xoay ngang */
-  @media (max-height:480px) and (min-aspect-ratio:1/1) { h1.title { left:max(7vw, env(safe-area-inset-left)); } #nut { right:max(.9rem, env(safe-area-inset-right)); } nav { right:max(1rem, env(safe-area-inset-right)); top:58%; gap:0; } h1.title, p.title { font-size:min(9vw,17svh); } p.title { bottom:34svh; } #qua div { bottom:max(3svh, env(safe-area-inset-bottom)); } #qua .to { font-size:1.9rem; } #qua .nho { display:none; } #qua .ng { font-size:.8rem; } }
+  @media (max-height:480px) and (min-aspect-ratio:1/1) { h1.title { left:max(7vw, env(safe-area-inset-left)); } #nut { right:max(.9rem, env(safe-area-inset-right)); } nav { right:max(1rem, env(safe-area-inset-right)); top:58%; gap:0; } h1.title, p.title { font-size:min(9vw,17svh); } p.title { bottom:34svh; } #qua div { bottom:max(3svh, env(safe-area-inset-bottom)); } #qua .to { font-size:1.9rem; } #qua .nho { display:none; } }
 </style>
 </head>
 <body>
@@ -101,7 +104,7 @@
   <button type="button" class="a" aria-label="Xem ảnh trên cây" title="Xem ảnh"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 3 3-2.5L20 17"/></svg></button>
   <button type="button" class="m" aria-label="Nhạc nền" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path class="tat" d="M3 3l18 18"/></svg></button>
 </div>
-<dialog id="qua" aria-label="Quà của bạn" tabindex="-1" autofocus><button type="button" class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div aria-live="polite"><p class="nho"></p><p class="to"></p><p class="ng"></p></div></dialog>
+<dialog id="qua" aria-label="Quà của bạn" tabindex="-1" autofocus><button type="button" class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div aria-live="polite"><p class="nho"></p><p class="to"></p></div></dialog>
 <dialog id="xem" aria-label="Ảnh trên cây" tabindex="-1" autofocus>
   <figure><div><img alt="" draggable="false"></div></figure><p class="sr-only" aria-live="polite"></p>
   <button type="button" class="p" aria-label="Ảnh trước"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="n" aria-label="Ảnh sau"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
@@ -139,7 +142,7 @@ const ANH = [
 /* Nhạc nền: file trong nhac/, chọn bằng ?nhac=<tên file>, ?nhac=tat để tắt. Các bản có sẵn là bản thu thuộc phạm vi công cộng. Thả thêm nhac/<tên>.mp3 là gọi được ngay */
 const NHAC = { jingle:'Jingle Bells', demthanh:'Đêm Thánh Vô Cùng', merry:'We Wish You a Merry Christmas', joy:'Joy to the World', holy:'O Holy Night', deck:'Deck the Halls' };
 /* Quà trong hộp: ba lần đầu lần lượt ra món 0, 1, 2; từ lần thứ tư ngẫu nhiên cả bốn món. Số lần đếm theo phiên của tab: đóng tab mở lại, hoặc ?qua=lai, là đếm lại từ đầu */
-const QUA = [{ s:'Tiền mặt', n:'100.000 ₫', c:'Ảnh: Ngân hàng Nhà nước Việt Nam; Biheo2812' }, { s:'Bạn bóc được', n:'iPhone 18', c:'Ảnh: Olgierd Rudak (CC BY-SA 4.0)' }, { s:'Bạn bóc được', n:'iPad', c:'Ảnh: 茅野ふたば (CC BY-SA 4.0)' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa', c:'Ảnh: PhiLinhPhiLan, Nguyen Duc Loi (CC BY 2.0)' }];
+const QUA = [{ s:'Tiền mặt', n:'100.000 ₫' }, { s:'Bạn bóc được', n:'iPhone 18' }, { s:'Bạn bóc được', n:'iPad' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa' }];
 document.querySelector('p.title').innerHTML = document.querySelector('h1.title').innerHTML;      // chữ cuối trang dùng chung hình trang trí
 const $ = (s) => document.querySelector(s), sections = [...document.querySelectorAll('.ch')];
 const NEN = document.documentElement.classList.contains('nen'), qs = new URLSearchParams(location.search), NHE = NEN && qs.has('nhe');      // NHE: ~10 khung/giây, DPR 1, không hậu kỳ
@@ -211,8 +214,8 @@ let tree3 = null;
 
 /* ───────── 2c. BÓC QUÀ ───────── */
 { const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(sessionStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { sessionStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
-  const start = (i) => { if (open || i < 0 || !tree3 || $('#xem').open) return; const n = get(), k = n < 3 ? n : Math.random() * QUA.length | 0; set(n + 1); open = true; ready2 = false; dlg.querySelector('.nho').textContent = dlg.querySelector('.to').textContent = dlg.querySelector('.ng').textContent = ''; dlg.showModal(); dlg.focus(); document.body.classList.add('xem'); requestAnimationFrame(() => dlg.classList.add('mo'));
-    const ms = tree3.unbox(i, k); wait = setTimeout(() => { dlg.querySelector('.nho').textContent = QUA[k].s; dlg.querySelector('.to').textContent = QUA[k].n; dlg.querySelector('.ng').textContent = QUA[k].c ?? ''; dlg.classList.add('ra'); ready2 = true; }, ms); };
+  const start = (i) => { if (open || i < 0 || !tree3 || $('#xem').open) return; const n = get(), k = n < 3 ? n : Math.random() * QUA.length | 0; set(n + 1); open = true; ready2 = false; dlg.querySelector('.nho').textContent = dlg.querySelector('.to').textContent = ''; dlg.showModal(); dlg.focus(); document.body.classList.add('xem'); requestAnimationFrame(() => dlg.classList.add('mo'));
+    const ms = tree3.unbox(i, k); wait = setTimeout(() => { dlg.querySelector('.nho').textContent = QUA[k].s; dlg.querySelector('.to').textContent = QUA[k].n; dlg.classList.add('ra'); ready2 = true; }, ms); };
   const close = () => { if (!open) return; clearTimeout(wait); open = false; tree3.rebox(); dlg.classList.remove('mo', 'ra'); document.body.classList.remove('xem'); setTimeout(() => { if (!open) dlg.close(); }, reduce ? 0 : 420); };
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); dlg.addEventListener('click', (e) => { if (ready2 || e.target.closest('.x')) close(); }); dlg.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   dlg.addEventListener('keydown', (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (ready2 && (e.key === ' ' || e.key === 'Enter')) close(); } });
