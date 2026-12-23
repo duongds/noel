@@ -184,8 +184,8 @@ let tree3 = null;
   document.addEventListener('click', (e) => { if (cur >= 0 || dlg.open || e.target.closest?.('a, button, dialog, #yt')) return; const i = tree3?.pick(e.clientX, e.clientY) ?? -1; if (i >= 0) open(i); });
   document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; const i = tree3 && !e.target.closest?.('a, button, #yt') ? tree3.pick(e.clientX, e.clientY) : -1; tree3?.hover(i); document.documentElement.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
 
-/* ───────── 2c. NHẠC NỀN. Trình duyệt chỉ cho phát sau khi người xem bấm/gõ phím; cuộn không tính ───────── */
-{ const key = (qs.get('nhac') ?? 'last').toLowerCase().replace(/[^a-z0-9_-]/g, ''), off = key === 'tat' || !key, song = off ? NHAC.last : NHAC[key] ?? { n: key, own: key }, btn = $('#nut .m'); let au = null, box = null, ramp = 0, asleep = false;
+/* ───────── 2c. NHẠC NỀN. Trình duyệt chỉ cho phát sau khi người xem bấm/gõ phím; cuộn không tính. Điện thoại mặc định dùng bài có sẵn: khung YouTube che nửa cây ───────── */
+{ const key = (qs.get('nhac') ?? (portrait.matches ? 'jingle' : 'last')).toLowerCase().replace(/[^a-z0-9_-]/g, ''), off = key === 'tat' || !key, song = off ? NHAC.last : NHAC[key] ?? { n: key, own: key }, btn = $('#nut .m'); let au = null, box = null, ramp = 0, asleep = false;
   const show = (on) => { btn.setAttribute('aria-pressed', on); btn.title = song.n; }; show(false);
   const stop = () => { clearInterval(ramp); au?.pause(); box?.remove(); box = null; show(false); };
   const start = async () => {

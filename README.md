@@ -39,7 +39,7 @@ Nhạc bắt đầu sau lần bấm đầu tiên (trình duyệt không cho tự
 
 | Tham số | Bài |
 |---|---|
-| `last` (mặc định) | Last Christmas – Wham! |
+| `last` (mặc định trên máy tính; điện thoại mặc định `jingle` vì khung YouTube che cây) | Last Christmas – Wham! |
 | `mariah` | All I Want for Christmas Is You – Mariah Carey |
 | `santa` | Santa Tell Me – Ariana Grande |
 | `snowman` | Snowman – Sia |
