@@ -29,7 +29,7 @@ Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/
 
 ## Bóc quà
 
-Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc phải. Lần bóc đầu tiên trên mỗi máy ra 100.000 ₫, các lần sau lần lượt iPhone 18, iPad, tour Sa Pa rồi quay vòng. Mở trang với `?qua=lai` để đếm lại từ đầu. Đổi món ở bảng `QUA` trong `index.html`. Đây chỉ là hiệu ứng, trang không trao quà thật.
+Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc phải. Ba lần đầu lần lượt ra 100.000 ₫, iPhone 18, iPad; từ lần thứ tư ngẫu nhiên một trong bốn món (thêm tour Sa Pa). Đếm theo phiên của tab: tải lại trang vẫn nhớ, đóng tab rồi mở lại thì đếm từ đầu. `?qua=lai` để đếm lại ngay. Đổi món ở bảng `QUA` trong `index.html`. Đây chỉ là hiệu ứng, trang không trao quà thật.
 
 Ảnh dùng trong quà (đã cắt cỡ), nằm ở `qua/`:
 

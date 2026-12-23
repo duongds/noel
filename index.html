@@ -120,7 +120,7 @@ const ANH = [
 ];
 /* Nhạc nền: file trong nhac/, chọn bằng ?nhac=<tên file>, ?nhac=tat để tắt. Các bản có sẵn là bản thu thuộc phạm vi công cộng. Thả thêm nhac/<tên>.mp3 là gọi được ngay */
 const NHAC = { jingle:'Jingle Bells', demthanh:'Đêm Thánh Vô Cùng', merry:'We Wish You a Merry Christmas', joy:'Joy to the World', holy:'O Holy Night', deck:'Deck the Halls' };
-/* Quà trong hộp: lần bóc đầu tiên trên máy này ra món 0, các lần sau lần lượt món 1, 2, 3 rồi quay vòng. ?qua=lai để đếm lại từ đầu */
+/* Quà trong hộp: ba lần đầu lần lượt ra món 0, 1, 2; từ lần thứ tư ngẫu nhiên cả bốn món. Số lần đếm theo phiên của tab: đóng tab mở lại, hoặc ?qua=lai, là đếm lại từ đầu */
 const QUA = [{ s:'Tiền mặt', n:'100.000 ₫', c:'Ảnh tờ tiền: Ngân hàng Nhà nước Việt Nam' }, { s:'Bạn bóc được', n:'iPhone 18' }, { s:'Bạn bóc được', n:'iPad' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa', c:'Ảnh: PhiLinhPhiLan, Nguyen Duc Loi (CC BY 2.0)' }];
 document.querySelector('p.title').innerHTML = document.querySelector('h1.title').innerHTML;      // chữ cuối trang dùng chung hình trang trí
 const $ = (s) => document.querySelector(s), sections = [...document.querySelectorAll('.ch')];
@@ -192,8 +192,8 @@ let tree3 = null;
   document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; if (document.querySelector('dialog[open]')) return; const on = tree3 && !e.target.closest?.('a, button'), i = on ? tree3.pick(e.clientX, e.clientY) : -1, g = on && i < 0 ? tree3.gift(e.clientX, e.clientY) : -1; tree3?.hover(i, g); document.documentElement.style.cursor = i >= 0 || g >= 0 ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
 
 /* ───────── 2c. BÓC QUÀ ───────── */
-{ const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(localStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { localStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
-  const start = (i) => { if (open || i < 0 || !tree3 || $('#xem').open) return; const n = get(), k = n ? 1 + (n - 1) % 3 : 0; set(n + 1); open = true; ready2 = false; dlg.querySelector('.nho').textContent = dlg.querySelector('.to').textContent = dlg.querySelector('.ng').textContent = ''; dlg.showModal(); document.body.classList.add('xem'); requestAnimationFrame(() => dlg.classList.add('mo'));
+{ const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(sessionStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { sessionStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
+  const start = (i) => { if (open || i < 0 || !tree3 || $('#xem').open) return; const n = get(), k = n < 3 ? n : Math.random() * QUA.length | 0; set(n + 1); open = true; ready2 = false; dlg.querySelector('.nho').textContent = dlg.querySelector('.to').textContent = dlg.querySelector('.ng').textContent = ''; dlg.showModal(); document.body.classList.add('xem'); requestAnimationFrame(() => dlg.classList.add('mo'));
     const ms = tree3.unbox(i, k); wait = setTimeout(() => { dlg.querySelector('.nho').textContent = QUA[k].s; dlg.querySelector('.to').textContent = QUA[k].n; dlg.querySelector('.ng').textContent = QUA[k].c ?? ''; dlg.classList.add('ra'); ready2 = true; }, ms); };
   const close = () => { if (!open) return; clearTimeout(wait); open = false; tree3.rebox(); dlg.classList.remove('mo', 'ra'); document.body.classList.remove('xem'); setTimeout(() => { if (!open) dlg.close(); }, reduce ? 0 : 420); };
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); dlg.addEventListener('click', () => { if (ready2) close(); }); dlg.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
