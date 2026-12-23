@@ -27,33 +27,30 @@ Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/
 - `?nen&nhanh`: trọn một ngày trong 60 giây
 - `?xe=7`: cố định đường bay theo số đã chọn, để xem lại đúng một đường
 
+## Bóc quà
+
+Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc phải. Lần bóc đầu tiên trên mỗi máy ra 100.000 ₫, các lần sau lần lượt iPhone 18, iPad, tour Sa Pa rồi quay vòng. Mở trang với `?qua=lai` để đếm lại từ đầu. Đổi món ở bảng `QUA` trong `index.html`. Đây chỉ là hiệu ứng, trang không trao quà thật.
+
+Ảnh dùng trong quà (đã cắt cỡ), nằm ở `qua/`:
+
+- `sapa-2.jpg`: [PhiLinhPhiLan](https://www.flickr.com/photos/61035477@N08/15377896956), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- `sapa-1.jpg`: [Nguyen Duc Loi](https://www.flickr.com/photos/85675121@N04/7862905458), CC BY 2.0
+- `may.jpg`: [ePi.Longo](https://www.flickr.com/photos/56278354@N00/3166187621), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+
+Tờ 100.000 là hình cách điệu, không chép hình tờ tiền thật.
+
 ## Ảnh trên cây
 
-Bấm vào ảnh trên cây, hoặc nút ảnh ở góc phải, để xem ảnh lớn. Trong lúc xem: bấm vào ảnh hoặc lăn chuột để phóng to, kéo để dời, phím ← → hoặc vuốt để đổi ảnh, Esc để đóng. Trang phía sau không cuộn.
+Mặc định tắt. Thêm `?anh` để treo ảnh lên cây; khi đó cảnh zoom cũng hướng vào cụm ảnh. Bấm vào ảnh để xem lớn: bấm hoặc lăn chuột để phóng, phím ← → hoặc vuốt để đổi ảnh, Esc để đóng.
 
-Đổi ảnh: thay `anh/1.jpg` … `anh/8.jpg` (ảnh lớn) và ô tương ứng trong `anh/treo.jpg` (tờ 4×2 ô, ô 1–4 hàng trên). Vị trí và mô tả nằm ở bảng `ANH` trong `index.html`.
+Đổi ảnh: thay `anh/1.jpg` … `anh/8.jpg` và ô tương ứng trong `anh/treo.jpg` (tờ 4×2 ô). Vị trí và mô tả nằm ở bảng `ANH`.
 
 ## Nhạc nền
 
-Nhạc bắt đầu sau lần bấm đầu tiên (trình duyệt không cho tự phát). Chọn bài bằng `?nhac=`:
+Mặc định bật, mỗi lần mở trang phát ngẫu nhiên một bài. Trình duyệt thường chặn tiếng tới lần bấm đầu tiên. Chọn bài bằng `?nhac=`: `jingle`, `demthanh`, `merry`, `joy`, `holy`, `deck`; `tat` để tắt. Hình nền `?nen` im lặng, trừ khi thêm `&nhac=`.
 
-| Tham số | Bài |
-|---|---|
-| `last` (mặc định trên máy tính; điện thoại mặc định `jingle` vì khung YouTube che cây) | Last Christmas – Wham! |
-| `mariah` | All I Want for Christmas Is You – Mariah Carey |
-| `santa` | Santa Tell Me – Ariana Grande |
-| `snowman` | Snowman – Sia |
-| `mistletoe` | Mistletoe – Justin Bieber |
-| `underneath` | Underneath the Tree – Kelly Clarkson |
-| `feliz` | Feliz Navidad – José Feliciano |
-| `jolly` | Jolly Christmas – Bùi Công Nam |
-| `muadong` | Mùa Đông Tình Yêu – Bùi Anh Tuấn, Hương Tràm |
-| `hoanhip` | Hoà Nhịp Giáng Sinh – MIN |
-| `muaha` | Đêm Giáng Sinh Mùa Hạ – buitruonglinh, BigDaddy… |
-| `tuyetroi` | Tuyết Rơi Đêm Giáng Sinh – Thuỳ Chi |
-| `jingle`, `demthanh`, `merry`, `joy` | Jingle Bells, Đêm Thánh Vô Cùng, We Wish You a Merry Christmas, Joy to the World (file trong `nhac/`) |
-| `tat` | Tắt nhạc |
+Thêm bài của bạn: thả `nhac/<tên>.mp3` (tên viết thường, không dấu) rồi mở `?nhac=<tên>`. Repo và trang công khai nên chỉ dùng bài bạn có quyền phát.
 
-Mười hai bài đầu còn bản quyền nên phát qua khung YouTube nhỏ ở góc màn. Nhiều bài chỉ phát trên tên miền thật, mở bằng địa chỉ IP sẽ báo "video unavailable". Hình nền `?nen` im lặng, trừ khi thêm `&nhac=`.
+Sáu bản có sẵn do các ban nhạc Không quân Hoa Kỳ thu, thuộc phạm vi công cộng, lấy từ Wikimedia Commons.
 
-Bốn bản trong `nhac/` do ban nhạc Không quân Hoa Kỳ thu, thuộc phạm vi công cộng, lấy từ Wikimedia Commons (Starlifter and Roots in Blue 2020; Silent Night của Singing Sergeants).
+Ghép nhiều tham số bằng `&`, ví dụ `?anh&nhac=demthanh`.
