@@ -233,7 +233,7 @@ let tree3 = null;
     show(true); clearInterval(ramp); ramp = setInterval(() => { au.volume = Math.min(.6, au.volume + .03); if (au.volume >= .6) clearInterval(ramp); }, 100); return true; };
   const GO = ['touchend', 'click', 'keydown'], disarm = () => GO.forEach((k) => removeEventListener(k, first, true)), first = (e) => { if (e.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) return; if (e.target.closest?.('#nut .m')) return; if (!au || au.paused) start().then((ok) => { if (ok) disarm(); }); };
   btn.addEventListener('click', () => { disarm(); btn.getAttribute('aria-pressed') === 'true' ? stop() : start(); });
-  if (!off && (!NEN || qs.has('nhac'))) { GO.forEach((k) => addEventListener(k, first, true)); start().then((ok) => { if (ok) disarm(); }); }
+  if (!off && (!NEN || qs.has('nhac'))) { GO.forEach((k) => addEventListener(k, first, true)); queueMicrotask(() => ready.then(() => { if (!au) start().then((ok) => { if (ok) disarm(); }); })); }      // tải nhạc sau khi cảnh đã xong để không tranh mạng với three; chạm sớm hơn thì tải ngay
   document.addEventListener('visibilitychange', () => { if (!au) return; if (document.hidden) { asleep = !au.paused; au.pause(); } else if (asleep) { asleep = false; au.play().catch(() => show(false)); } }); }
 
 let draw = null, onDemand = null, stats = () => null, ready;
@@ -250,7 +250,7 @@ function halfFloatMSAA() {
   } finally { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
 async function build() {
-  await step(.04); const canvas = $('#gl'), small = portrait.matches || PHONE, hq = !small && !NHE && halfFloatMSAA(), addons = !hq ? [] : ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => import(`three/addons/postprocessing/${n}.js`)); addons.forEach((a) => a.catch(() => {}));
+  await step(.04); const canvas = $('#gl'), small = portrait.matches || PHONE, hq = !small && !NHE && halfFloatMSAA(), addons = !hq ? [] : ['Pass', 'UnrealBloomPass'].map((n) => import(`three/addons/postprocessing/${n}.js`)); addons.forEach((a) => a.catch(() => {}));
   THREE = await import('three'); const treoP = COANH ? new THREE.TextureLoader().loadAsync('anh/treo.jpg').catch(() => null) : null; await step(.2);
   // alpha:false là bắt buộc: alphaToCoverage ghi alpha < 1, canvas trong suốt sẽ lộ nền trang thành viền trắng quanh từng lá kim
   const context = canvas.getContext('webgl2', { alpha: false, antialias: !hq, powerPreference: NHE ? 'low-power' : 'high-performance' }); if (!context) throw new Error('WebGL2 không khả dụng');
@@ -398,7 +398,9 @@ async function build() {
       vec2 xy = mix(s.rg, b.rg, .82)*2.-1.; vec3 n = normalize(ax*xy.x+ay*(xy.y*.8+.12+u.y*.42)+az*.62+(nz-.5)*.3+vec3(nf-.5, nz-nf, 0.)*.45);
       vec3 cc = cloudLight(n, normalize(cameraPosition-w), w, 1.-smoothstep(.1, .8, b.a*(.3+b.b)));
       gl_FragColor = vec4(mix(air(cc, w), cc, .10), a);`, { transparent: true, depthWrite: false }), 5);
-  function sortPuffs() { const e = camera.matrixWorld.elements, p = camera.position; for (const q of puffs) q.d = (q.x - p.x) * e[8] + (q.y - p.y) * e[9] + (q.z - p.z) * e[10];
+  let eye0 = [], stale = true;
+  function sortPuffs() { const e = camera.matrixWorld.elements, p = camera.position, k = [p.x, p.y, p.z, e[8], e[9], e[10]]; if (!stale && k.every((v, i) => Math.abs(v - eye0[i]) < 1e-4)) return; eye0 = k; stale = false;      // máy đứng yên: thứ tự không đổi, khỏi sắp và khỏi nạp lại
+    for (const q of puffs) q.d = (q.x - p.x) * e[8] + (q.y - p.y) * e[9] + (q.z - p.z) * e[10];
     puffs.sort((a, b) => a.d - b.d).forEach((q, i) => { aP.setXYZW(i, q.x, q.y, q.z, q.s); aQ.setXYZW(i, q.id, q.ph, q.bias, q.op); }); aP.needsUpdate = aQ.needsUpdate = true; }
 
   await step(0.38);
@@ -470,7 +472,9 @@ async function build() {
   // Nhánh kim: InstancedMesh, mỗi thẻ gập chữ V và võng nhẹ; aM = (độ hở, ngả màu, gần bóng đèn, vòng đèn)
   { const g = new THREE.PlaneGeometry(1, 1, 2, 2).translate(0, .5, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -Math.abs(P.getX(i)) * .42 - Math.pow(P.getY(i), 2) * .13);
     const N = fr.length, o = new THREE.InstancedMesh(g, null, N), aN = new Float32Array(N * 3), aM = new Float32Array(N * 4), M = new THREE.Matrix4(), X = V(), Z = V(), S = V();
-    fr.forEach((q, i) => { X.crossVectors(q.d, q.n).normalize(); Z.crossVectors(X, q.d).normalize(); M.makeBasis(X, q.d, Z).scale(S.set(q.l * q.w, q.l, q.l)).setPosition(q.p); o.setMatrixAt(i, M); q.vn.toArray(aN, i * 3);
+    // Vẽ từ ngọn cành ngoài vào thân, sau mọi vật đặc: phần bị che bị loại trước khi tô màu. Hình không đổi, chỉ đổi thứ tự
+    const far = (q) => Math.hypot(q.p.x + q.d.x * q.l * .7, q.p.z + q.d.z * q.l * .7), slot = []; fr.map((q, i) => [far(q), i]).sort((a, b) => b[0] - a[0]).forEach(([, i], k) => { slot[i] = k; }); o.renderOrder = 1;
+    fr.forEach((q, n) => { const i = slot[n]; X.crossVectors(q.d, q.n).normalize(); Z.crossVectors(X, q.d).normalize(); M.makeBasis(X, q.d, Z).scale(S.set(q.l * q.w, q.l, q.l)).setPosition(q.p); o.setMatrixAt(i, M); q.vn.toArray(aN, i * 3);
       const e = q.p.clone().addScaledVector(q.d, q.l * .6); let ld = 0, best = 9, lk = 0; for (const b of bulbs) { const d = b.p.distanceTo(e); if (d < 1.6) { ld += Math.exp(-d * d * 11) + .035 * Math.exp(-d * d * 1.7); if (d < best) { best = d; lk = b.k; } } }
       aM.set([q.ao, rnd(), Math.min(1.4, ld), lk], i * 4); });
     g.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 3)); g.setAttribute('aM', new THREE.InstancedBufferAttribute(aM, 4));
@@ -781,28 +785,31 @@ async function build() {
       const high = (a) => lerp(8.4, 10.4, .5 - .5 * Math.cos(a - .25));                                                                      // phía trước bay thấp hơn đỉnh cây để không bị mép khung cắt
       const bad = (s, q) => { const r = len(s[0], s[2]) || 1, t = env(s[1]) + lerp(1.9, 2.3, q) - r, o = r - far(Math.atan2(s[0], s[2]), q); let b = (t > 0 ? 40 * t * t + 20 * t : 0) + (o > 0 ? 3 * o * o : 0) + 12 * (Math.max(0, 4.6 - s[1]) ** 2 + Math.max(0, s[1] - high(Math.atan2(s[0], s[2])) - .4) ** 2);
         for (const e of eyes) { const d = e[3] - len3(s[0] - e[0], s[1] - e[1], s[2] - e[2]); if (d > 0) b += 40 * d * d + 20 * d; } return b; };
-      return (q) => {                                        // tiến một bước DS; q: 0 màn dọc → 1 màn ngang
+      return (function* (q) { q = yield null; for (;;) {                     // mỗi lần nhả một điểm cách nhau DS, hoặc null khi mới xong một phần việc chọn hướng; q: 0 màn dọc → 1 màn ngang
         if (n++ % 6 === 0) { if ((age += 6) > 60 || len3(g[0] - P[0], g[1] - P[1], g[2] - P[2]) < 2.2) { age = 0; if (r01() < .25) way = -way; const a = Math.atan2(P[0], P[2]) + way * R1(.8, 1.9), y = R1(5, high(a)), r = lerp(env(y) + 2.6, far(a, q), R1(.2, 1)); g[0] = Math.sin(a) * r; g[1] = y; g[2] = Math.cos(a) * r; }
           let best = 1e9, bk = 0, bp = 0; const sway = .3 * Math.sin(n * DS * .55 + w);
-          for (let i = -4; i <= 4; i++) for (let j = -1; j <= 1; j++) { const k = i * .11, p = j * .25; for (let m = 0; m < 6; m++) T[m] = P[m]; let c = .8 * Math.abs(k - sway) * 4 + Math.abs(p) * .8, near = 1e9;
-            for (let m = 0; m < 20; m++) { adv(T, m < 8 ? k : k * .6, m < 8 ? p : 0, .5); c += bad(T, q); near = Math.min(near, len3(g[0] - T[0], g[1] - T[1], g[2] - T[2]) + m * .12); } c += near; if (c < best) { best = c; bk = k; bp = p; } }
+          for (let i = -4; i <= 4; i++) { for (let j = -1; j <= 1; j++) { const k = i * .11, p = j * .25; for (let m = 0; m < 6; m++) T[m] = P[m]; let c = .8 * Math.abs(k - sway) * 4 + Math.abs(p) * .8, near = 1e9;
+            for (let m = 0; m < 20; m++) { adv(T, m < 8 ? k : k * .6, m < 8 ? p : 0, .5); c += bad(T, q); near = Math.min(near, len3(g[0] - T[0], g[1] - T[1], g[2] - T[2]) + m * .12); } c += near; if (c < best) { best = c; bk = k; bp = p; } } q = yield null; }
           kt = bk; pt = bp; }
-        adv(P, kt, pt, DS); return P; }; };
-    let rest = 0, go = null; const st = { th: 0, k: 1 }, push = (p) => { tab.copyWithin(0, 3); tab.set([p[0], p[1], p[2]], (NT - 1) * 3); };
+        adv(P, kt, pt, DS); q = yield [P[0], P[1], P[2]]; } })(0); };
+    let rest = 0, go = null; const ahead = [], pump = (q) => { const p = go.next(q).value; if (p) ahead.push(p); }, next = (q) => { while (!ahead.length) pump(q); return ahead.shift(); }; const st = { th: 0, k: 1 }, push = (p) => { tab.copyWithin(0, 3); tab.set([p[0], p[1], p[2]], (NT - 1) * 3); };
     const at = (s, o = V()) => { const f = clamp((s + rest) / DS + MID, 0, NT - 1.001), i = f | 0, u = f - i, a = i * 3; return o.set(lerp(tab[a], tab[a + 3], u), lerp(tab[a + 1], tab[a + 4], u), lerp(tab[a + 2], tab[a + 5], u)); };
+    // Catmull-Rom: hướng và độ nghiêng đổi liên tục. Nội suy thẳng làm đoàn xe gãy hướng ở từng mốc
+    const smoothAt = (s, o) => { const f = clamp((s + rest) / DS + MID, 1, NT - 2.001), i = f | 0, u = f - i, a = i * 3, b0 = ((-.5 * u + 1) * u - .5) * u, b1 = (1.5 * u - 2.5) * u * u + 1, b2 = ((-1.5 * u + 2) * u + .5) * u, b3 = (.5 * u - .5) * u * u, c = (k) => tab[a - 3 + k] * b0 + tab[a + k] * b1 + tab[a + 3 + k] * b2 + tab[a + 6 + k] * b3; return o.set(c(0), c(1), c(2)); }, bend = V();
     const OFF = [-1.62, -.3, .72, 1.68], T = V(), Y = V(), Z = V(), Q = V(), E = V(), noseP = V();
     const land = () => clamp((camera.aspect - .5) / .75, 0, 1);
     return { grp, st, eyes,
       fly(d) {                                             // bay tới d đơn vị trên đường riêng của đoàn
-        const q = land(); if (!go) { let u = qs.has('xe') ? (parseInt(qs.get('xe')) || 1) : 1 + Math.random() * 2e9 | 0; go = course(() => (u = u * 48271 % 2147483647) / 2147483647); for (let i = 0; i < NT + 8; i++) push(go(q)); }
-        for (rest += d; rest >= DS; rest -= DS) push(go(q)); },
+        const q = land(); if (!go) { let u = qs.has('xe') ? (parseInt(qs.get('xe')) || 1) : 1 + Math.random() * 2e9 | 0; go = course(() => (u = u * 48271 % 2147483647) / 2147483647); go.next(q); for (let i = 0; i < NT + 8; i++) push(next(q)); }
+        for (rest += d; rest >= DS; rest -= DS) push(next(q));
+        if (ahead.length < 10) pump(q); },                   // tính trước hai chặng, mỗi khung một phần chín: không khung nào phải gánh trọn 27 lượt bay nháp
       ring() {                                             // bản tĩnh: một tư thế trên vòng quanh cây
-        const q = land(), a = lerp(3.7, 6.2, q) * st.k, b = lerp(3.7, 5.6, q) * st.k; rest = 0; go = null;
+        const q = land(), a = lerp(3.7, 6.2, q) * st.k, b = lerp(3.7, 5.6, q) * st.k; rest = 0; go = null; ahead.length = 0;
         for (let i = 0; i < NT; i++) { const t = st.th + (i - MID) * DS * 2 / (a + b); tab.set([Math.sin(t) * a, lerp(8.8, 8.1, q) - lerp(.6, 1.15, q) * Math.cos(t - .2), Math.cos(t) * b], i * 3); } },
       put(time) {                                          // đường bay đã có: đặt bốn ma trận, rắc bụi
         const sc = lerp(.8, .95, land());
         U.gait.value = time * 1.6 % 3000;
-        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; at(s, Q); at(s + .5, T); at(s - .5, E); const cv = T.clone().add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(cv.dot(Z) * 1.5, -.42, .42) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
+        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; smoothAt(s, Q); smoothAt(s + .5, T); smoothAt(s - .5, E); bend.copy(T).add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(bend.dot(Z) * 1.5, -.42, .42) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
           const c = Math.cos(roll), r = Math.sin(roll); E.copy(Y).multiplyScalar(c).addScaledVector(Z, r); Z.multiplyScalar(c).addScaledVector(Y, -r); Q.addScaledVector(UP, .05 * Math.sin(time * 2.5132741 - i * 1.1) + .09 * Math.sin(time * .8377580 - i * .5)); U.rig.value[i].makeBasis(T, E, Z).scale(E.set(sc, sc, sc)).setPosition(Q); }
         U.sleigh.value.setFromMatrixPosition(U.rig.value[1]); noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (time * 1.6 + .8) + .6), 0).applyMatrix4(U.rig.value[3]); aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, hq ? .42 : .7, 1);
         for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)), 0); }
@@ -810,9 +817,13 @@ async function build() {
   })();
 
   /* ───────── 3g. MÓN QUÀ: ảnh chụp thật tách nền gắn lên khối mỏng; và chùm giấy màu bắn ra từ hộp ───────── */
-  const anhQua = await Promise.all(['sapa-1.jpg', 'sapa-2.jpg', 'tien.jpg', 'iphone.webp', 'hop-iphone.webp', 'ipad.webp', 'li-xi.webp'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `qua/${n}`; })));
   const gifts = (() => {
     const paper = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    /* Ảnh và chữ của món quà vẽ sau khi trang đã mở: lúc dựng chỉ có texture 1×1 trong suốt, load() tải rồi vẽ từng tấm vào lúc rảnh, tấm của món thứ nhất trước */
+    const jobs = [], late = (w, h, src, f) => { const t = paper(1, 1, () => {}); jobs.push({ t, w, h, src, f }); return t; }, rest = () => new Promise((ok) => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 300 }) : setTimeout(ok, 30));
+    let done = null; const load = () => done ??= (async () => { const pull = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => i.decode().catch(() => {}).then(() => ok(i)); i.onerror = () => ok(null); i.src = `qua/${n}`; });
+      jobs.sort((a, b) => (b.src === 'tien.jpg' || b.src === 'li-xi.webp') - (a.src === 'tien.jpg' || a.src === 'li-xi.webp'));
+      for (const { t, w, h, src, f } of jobs) { const im = src ? await pull(src) : null; if (src && !im && !w) continue; await rest(); const c = Object.assign(document.createElement('canvas'), { width: w || im.width, height: h || im.height }); f(c.getContext('2d'), c.width, c.height, im); t.dispose(); t.image = c; t.needsUpdate = true; renderer.initTexture(t); if (G.i >= 0 && (reduce || G.still)) draw(); await rest(); } })();
     const grad = (x, x0, y0, x1, y1, ...st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => g.addColorStop(i / (st.length - 1), c)); return g; }, text = (x, s, px, py, font, col, al = 'center') => { x.font = font; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); };
     const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); }, SANS = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif', SER = '"Cormorant Garamond", Georgia, serif';
     const cover = (x, im, a, b, w, h, cx = .5, bg = ['#33557a', '#e9b58c']) => { if (!im) { x.fillStyle = grad(x, a, b, a, b + h, ...bg); x.fillRect(a, b, w, h); return; } const k = Math.max(w / im.width, h / im.height), sw = w / k, sh = h / k; x.drawImage(im, clamp(cx * im.width - sw / 2, 0, im.width - sw), (im.height - sh) / 2, sw, sh, a, b, w, h); };
@@ -832,21 +843,21 @@ async function build() {
     const flatUV = (g, w, h) => { const P = g.attributes.position, U2 = g.attributes.uv; for (let i = 0; i < P.count; i++) U2.setXY(i, P.getX(i) / w + .5, P.getY(i) / h + .5); return g; }, M3 = (g, m) => new THREE.Mesh(g, m);
     const slab = (w, h, r, d, m, bev = .012) => M3(new THREE.ExtrudeGeometry(shape(w - bev * 2, h - bev * 2, Math.max(r - bev, .002)), { depth: d - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 14 }).translate(0, 0, -d / 2 + bev), m), sheet = (w, h, r, z, m) => M3(flatUV(new THREE.ShapeGeometry(shape(w, h, r), 14), w, h).translate(0, 0, z), m);
     const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; }, group = (...a) => { const g = new THREE.Group(); g.add(...a); return g; };
-    const print = (im, cx, name) => paper(1200, 860, (x, w, h) => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, w, h); cover(x, im, 36, 36, w - 72, h - (name ? 160 : 72), cx); if (name) { text(x, name, 60, h - 60, `600 74px ${SER}`, '#24443a', 'left'); text(x, 'Lào Cai, Việt Nam', w - 60, h - 56, `500 44px ${SER}`, '#6a6f66', 'right'); } }), p1 = print(anhQua[1], .55, 'Sa Pa'), p2 = print(anhQua[0], .5, '');
-    const tick = paper(1200, 440, (x, w, h) => { x.fillStyle = grad(x, 0, 0, w, h, '#1d5a45', '#123d33'); x.fillRect(0, 0, w, h); x.fillStyle = '#f6ecd4'; x.fillRect(850, 0, 350, h); x.strokeStyle = '#e3b04b'; x.lineWidth = 5; x.strokeRect(24, 24, 800, h - 48); x.setLineDash([10, 14]); x.strokeStyle = '#8c8468'; x.beginPath(); x.moveTo(850, 10); x.lineTo(850, h - 10); x.stroke(); x.setLineDash([]); text(x, 'TOUR SA PA', 70, 125, `700 104px ${SER}`, '#ffe9b8', 'left'); text(x, 'Hà Nội  →  Sa Pa  →  Fansipan', 72, 228, `600 50px ${SER}`, '#fff8e6', 'left'); text(x, '3 ngày 2 đêm · 2 người', 72, 320, `500 50px ${SER}`, '#fff8e6', 'left'); text(x, 'VÉ QUÀ', 1025, 90, `700 58px ${SER}`, '#1d5a45'); for (let i = 0; i < 46; i++) { x.fillStyle = '#222'; x.fillRect(905 + i * 5.3, 170, 1 + (i * 7 % 4), 180); } });
+    const print = (src, cx, name) => late(1200, 860, src, (x, w, h, im) => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, w, h); cover(x, im, 36, 36, w - 72, h - (name ? 160 : 72), cx); if (name) { text(x, name, 60, h - 60, `600 74px ${SER}`, '#24443a', 'left'); text(x, 'Lào Cai, Việt Nam', w - 60, h - 56, `500 44px ${SER}`, '#6a6f66', 'right'); } }), p1 = print('sapa-2.jpg', .55, 'Sa Pa'), p2 = print('sapa-1.jpg', .5, '');
+    const tick = late(1200, 440, null, (x, w, h) => { x.fillStyle = grad(x, 0, 0, w, h, '#1d5a45', '#123d33'); x.fillRect(0, 0, w, h); x.fillStyle = '#f6ecd4'; x.fillRect(850, 0, 350, h); x.strokeStyle = '#e3b04b'; x.lineWidth = 5; x.strokeRect(24, 24, 800, h - 48); x.setLineDash([10, 14]); x.strokeStyle = '#8c8468'; x.beginPath(); x.moveTo(850, 10); x.lineTo(850, h - 10); x.stroke(); x.setLineDash([]); text(x, 'TOUR SA PA', 70, 125, `700 104px ${SER}`, '#ffe9b8', 'left'); text(x, 'Hà Nội  →  Sa Pa  →  Fansipan', 72, 228, `600 50px ${SER}`, '#fff8e6', 'left'); text(x, '3 ngày 2 đêm · 2 người', 72, 320, `500 50px ${SER}`, '#fff8e6', 'left'); text(x, 'VÉ QUÀ', 1025, 90, `700 58px ${SER}`, '#1d5a45'); for (let i = 0; i < 46; i++) { x.fillStyle = '#222'; x.fillRect(905 + i * 5.3, 170, 1 + (i * 7 % 4), 180); } });
     /* Vật thật chụp ảnh, đã nắn thẳng và tách nền (nguồn ở README). shot = tấm ảnh có nền trong; bóng mềm phía sau để tách khỏi vật bên dưới */
-    const shot = (im, w, h, z = 0, warmth = 1) => { const t = im ? paper(im.width, im.height, (x, a, b) => x.drawImage(im, 0, 0, a, b)) : null; if (t) t.premultiplyAlpha = false; return at(M3(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, uniforms: { map: uv(t), k: uv(warmth) }, vertexShader: 'varying vec3 n,v; varying vec2 u; void main(){ u = uv; vec4 p = modelViewMatrix*vec4(position,1.); v = -p.xyz; n = normalMatrix*normal; gl_Position = projectionMatrix*p; }',
+    const shot = (src, w, h, z = 0, warmth = 1) => { const t = late(0, 0, src, (x, a, b, im) => x.drawImage(im, 0, 0, a, b)); return at(M3(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, uniforms: { map: uv(t), k: uv(warmth) }, vertexShader: 'varying vec3 n,v; varying vec2 u; void main(){ u = uv; vec4 p = modelViewMatrix*vec4(position,1.); v = -p.xyz; n = normalMatrix*normal; gl_Position = projectionMatrix*p; }',
       fragmentShader: `uniform sampler2D map; uniform float k; varying vec3 n,v; varying vec2 u; void main(){ vec4 t = texture2D(map, u); if (t.a < .02) discard; vec3 r = reflect(-normalize(v), normalize(n)); float gl = smoothstep(.10, .0, abs(dot(r, normalize(vec3(.8,-.45,.1)))+.02)); vec3 c = t.rgb*mix(vec3(1.), vec3(1.03,.95,.86), k)*(.86+.10*u.y)+vec3(1.,.93,.82)*gl*.10*k; gl_FragColor = vec4(c, t.a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` })), 0, 0, z); };
     const shadeT = paper(256, 256, (x, w, h) => { x.filter = 'blur(20px)'; x.fillStyle = '#000'; x.fillRect(48, 48, w - 96, h - 96); }), soft = (w, h, z, a = .55) => at(M3(new THREE.PlaneGeometry(w * 1.6, h * 1.6), new THREE.MeshBasicMaterial({ map: shadeT, transparent: true, opacity: a, depthWrite: false })), .03, -.05, z);
     // Tờ 100.000: 408×184 điểm = 72 dpi ở cỡ 144×65 mm, mức tối đa Nghị định 87/2023 cho ảnh tiền trên mạng. Để trọn tờ, phẳng, không che, không sửa hình
-    const bill = (w) => shot(anhQua[2], w, w * 65 / 144, 0, 0), silver = mat(1, '#c9c8c6', null, .3);
-    const phone = () => group(soft(.56, 1.17, -.075), slab(.548, 1.156, .098, .062, silver, .016), shot(anhQua[3], .56, 1.17, .033)), pad = () => group(soft(.84, 1.18, -.05), slab(.828, 1.168, .06, .04, silver, .01), shot(anhQua[5], .84, 1.18, .022));
-    const boxed = () => group(soft(.64, 1.22, -.2), at(M3(new THREE.BoxGeometry(.632, 1.212, .17), mat(1, '#e9e6e1', null, .9)), 0, 0, -.087), shot(anhQua[4], .64, 1.22, 0));
+    const bill = (w) => shot('tien.jpg', w, w * 65 / 144, 0, 0), silver = mat(1, '#c9c8c6', null, .3);
+    const phone = () => group(soft(.56, 1.17, -.075), slab(.548, 1.156, .098, .062, silver, .016), shot('iphone.webp', .56, 1.17, .033)), pad = () => group(soft(.84, 1.18, -.05), slab(.828, 1.168, .06, .04, silver, .01), shot('ipad.webp', .84, 1.18, .022));
+    const boxed = () => group(soft(.64, 1.22, -.2), at(M3(new THREE.BoxGeometry(.632, 1.212, .17), mat(1, '#e9e6e1', null, .9)), 0, 0, -.087), shot('hop-iphone.webp', .64, 1.22, 0));
     const ITEM = [
-      [1.24, group(at(group(soft(.62, 1.13, -.02), shot(anhQua[6], .62, 1.13)), .06, .06, -.05, 0, 0, -.16), at(group(soft(1.2, .54, -.02, .5), bill(1.2)), 0, -.26, .06, 0, 0, .05))],
+      [1.24, group(at(group(soft(.62, 1.13, -.02), shot('li-xi.webp', .62, 1.13)), .06, .06, -.05, 0, 0, -.16), at(group(soft(1.2, .54, -.02, .5), bill(1.2)), 0, -.26, .06, 0, 0, .05))],
       [1.2, group(at(boxed(), .27, .03, -.14, 0, -.12, -.07), at(phone(), -.24, -.03, .16, 0, .14, .05))],
       [1.0, group(at(pad(), 0, 0, 0, 0, .1, -.03))],
       [1.42, group(at(sheet(1.12, .8, .012, 0, mat(0, '#fff', p2)), .13, .12, -.07, 0, -.1, -.13), at(sheet(1.12, .8, .012, 0, mat(0, '#fff', p1)), -.08, .08, 0, 0, .08, .06), at(sheet(.86, .315, .018, 0, mat(0, '#fff', tick)), .2, -.38, .09, -.08, -.05, -.07))],
@@ -856,7 +867,7 @@ async function build() {
     const n = 130, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const k = i * 2.39996, q = (i * .618034) % 1; a.set([Math.cos(k) * (.25 + .9 * q), 2.6 + 2.6 * ((i * .7548777) % 1), Math.sin(k) * (.25 + .9 * q), (i * .5698403) % 1], i * 4); } U.cf = uv(new THREE.Vector4(0, 0, 0, 0));
     const conf = mesh(quadI({ aC: new THREE.InstancedBufferAttribute(a, 4) }, n), shader('attribute vec4 aC; uniform vec4 cf; varying vec2 u; varying float sd,al; void main(){ u = position.xy; sd = aC.w; float q = max(cf.w-aC.w*.12, 0.), dr = (1.-exp(-q*1.5))/1.5; vec3 o = cf.xyz+vec3(aC.x*dr*1.6, aC.y*dr-.75*q*q, aC.z*dr*1.6); o.x += .06*sin(q*5.+aC.w*40.); vec4 p = viewMatrix*vec4(o,1.); float an = q*(3.+aC.w*5.)+aC.w*40., c = cos(an), s = sin(an); vec2 z = u*vec2(.026,.017)*vec2(1., .25+.75*abs(cos(q*7.+aC.w*30.))); p.xy += vec2(z.x*c-z.y*s, z.x*s+z.y*c); al = step(.001, q)*(1.-smoothstep(1.9, 3., q)); gl_Position = projectionMatrix*p; if (al < .01) gl_Position = vec4(2.,2.,2.,1.); }', 'varying vec2 u; varying float sd,al; void main(){ float k = fract(sd*7.); vec3 c = k < .3 ? vec3(1.,.70,.22) : k < .55 ? vec3(.80,.09,.08) : k < .75 ? vec3(.97,.93,.86) : k < .9 ? vec3(.10,.45,.27) : vec3(.62,.28,.42); gl_FragColor = vec4(c*1.05, al);', { transparent: true, depthWrite: false, side: THREE.DoubleSide }), 12); conf.visible = false;
     const G = { i: -1, k: 0, t0: 0, t1: 0, on: false, still: false }, top = V(), end = V(), q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), out3 = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), back = (t) => { t = clamp(t, 0, 1) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; };
-    return { G, all, update(now, time) {                       // mốc thời gian: 0,75 rung · 1,2 bật nắp · 1,4 món quà bay lên · 2,4 xong
+    return { G, all, load, update(now, time) {                       // mốc thời gian: 0,75 rung · 1,2 bật nắp · 1,4 món quà bay lên · 2,4 xong
         if (G.i < 0) { grp.visible = conf.visible = false; return; }
         const t = G.still ? 9 : (now - G.t0) / 1000, off = G.on ? 0 : G.still ? 1 : (now - G.t1) / 450; if (off >= 1) { G.i = -1; U.opn.value.set(-1, 0, 0, 0); grp.visible = conf.visible = false; return; }
         const b = boxes.list[G.i], o = U.opn.value; o.set(G.i, Math.max(smoothstep(t, 1.2, 1.75) * (1 - off), .0001), smoothstep(t, .7, .9) * (1 - smoothstep(t, 1.15, 1.25)), 0); top.set(b.x, b.y + b.h * .8, b.z);
@@ -895,7 +906,7 @@ async function build() {
     gift(x, y) { const g = this.hitBox(x, y); if (g >= 0 || !PHONE) return g; for (const [a, b] of [[0, -14], [0, 14], [-14, 0], [14, 0]]) { const k = this.hitBox(x + a, y + b); if (k >= 0) return k; } return -1; },
     hitBox(x, y) { ray.setFromCamera(ndc.set(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), camera); boxes.mesh.computeBoundingSphere(); const h = ray.intersectObject(boxes.mesh, false)[0]; return h ? h.instanceId : -1; },
     nearGift() { const a = Math.atan2(camera.position.x, camera.position.z); let b = 0, s = 1e9; boxes.list.forEach((q, i) => { const d = Math.abs(Math.atan2(Math.sin(q.a - a), Math.cos(q.a - a))) - q.r * .15 + (i === lastG ? 2 : 0) + (q.flat ? 3 : 0); if (d < s) { s = d; b = i; } }); return b; },
-    unbox(i, k) { const b = boxes.list[i]; if (b.flat) i = boxes.list.findIndex((q) => q.up && q.x === b.x && q.z === b.z); lastG = i; this.hover(-1, -1); const still = reduce || lazy; Object.assign(gifts.G, { i, k, on: true, still, t0: performance.now() }); zoomTo(boxPose(boxes.list[i])); if (still) draw(); return still ? 150 : 2150; },      // hộp bị kê lên: bóc hộp nằm trên trước
+    unbox(i, k) { gifts.load(); const b = boxes.list[i]; if (b.flat) i = boxes.list.findIndex((q) => q.up && q.x === b.x && q.z === b.z); lastG = i; this.hover(-1, -1); const still = reduce || lazy; Object.assign(gifts.G, { i, k, on: true, still, t0: performance.now() }); zoomTo(boxPose(boxes.list[i])); if (still) draw(); return still ? 150 : 2150; },      // hộp bị kê lên: bóc hộp nằm trên trước
     rebox() { gifts.G.on = false; gifts.G.t1 = performance.now(); zoomTo(null); if (reduce || lazy) draw(); },
     pick(x, y) { let b = -1, bd = 1e9; pics.forEach((q) => { const r = shot(q); if (!r.seen || r.d > bd) return; const u = Math.abs(x - r.x) / Math.max(r.w / 2, 20), v = Math.abs(y - r.y) / Math.max(r.h / 2, 20); if (q.ball ? u * u + v * v < 1.1 : u < 1.05 && v < 1.05) { b = q.i; bd = r.d; } }); return b; },
     rect(i) { if (!pics[i]) return null; const r = shot(pics[i]); return inView(r) ? r : null; },
@@ -927,9 +938,9 @@ async function build() {
   function layout() {
     keys = CH.map((c) => { const v = portrait.matches ? c.m : c, { p, t, fov } = v, d = aim(p, t), a = aim(p, ANCHOR); return { ph: Math.atan2(p[0], p[2]), ro: Math.log(Math.hypot(p[0], p[2])), y: p[1], dy: d[0] - a[0], dp: d[1] - a[1], fov, el: v.el ?? c.mood.el, az: v.az ?? c.mood.az }; });
     if (xe) { xe.eyes.length = 0; const add = (r) => { const c = camera.position; xe.eyes.push([c.x, c.y, c.z, r]); }; if (NEN) xe.eyes.push([0, CAM.y, CAM.ro, 11]); else { for (let x = 1; x <= 3.6; x += .1) { fly(x); if (Math.hypot(camera.position.x, camera.position.z) < 15) add(2.8); } [9, 5, 2.8, 7, 9].forEach((r, i) => { fly(i); add(r); }); } }      // vùng cấm quanh máy quay: đoàn xe không bao giờ bay xuyên qua người xem
-    for (const q of puffs) if (q.eye !== undefined) q.y = (NEN ? CAM.y : keys[3].y) + q.eye;                                          // rặng mây ngang tầm mắt chương 4
+    stale = true; for (const q of puffs) if (q.eye !== undefined) q.y = (NEN ? CAM.y : keys[3].y) + q.eye;                                          // rặng mây ngang tầm mắt chương 4
     const h = canvas.clientHeight, pr = Math.min(devicePixelRatio, tiers[tier]); camera.aspect = innerWidth / h; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, h, false);
-    if (post) { post.composer.setPixelRatio(pr); post.composer.setSize(innerWidth, h); }
+    if (post) post.size(canvas.width, canvas.height);
   }
   const govern = (dt) => { if (++seen < 40) return; slow = dt > (NEN ? 1 / 20 : 1 / 42) ? slow + 1 : Math.max(0, slow - 2); if (slow > 90 && tier < tiers.length - 1) { tier++; slow = 0; layout(); } };
   // Khoá phụ mặt trời: hạ nhanh rồi đứng chờ trên mép mây trong lúc đèn bật
@@ -941,9 +952,9 @@ async function build() {
     paint(moods[i], moods[i + 1], f, sunEl(x) ?? lerp(keys[i].el, keys[i + 1].el, f), lerp(keys[i].az, keys[i + 1].az, f), x, 1, time);
     if (!reduce) { h1.style.opacity = 1 - smoothstep(x, .05, .3); endT.style.opacity = smoothstep(x, 3.8, 4); }
   }
-  let snowK = 1;                                             // hình nền: tuyết từ lúc lên đèn tới nửa đêm
+  let dtNow = 1 / 60, snowK = 1;                                             // hình nền: tuyết từ lúc lên đèn tới nửa đêm
   function paint(a, b, f, elD, azD, X, glow, time) {        // máy đã đặt; X: khoá vòng đèn và sao
-    const za = zoomCam(); U.hov.value.y = damp(U.hov.value.y, hovI >= 0 ? 1 : 0, 10, 1 / 60); U.hvg.value.y = damp(U.hvg.value.y, hovG >= 0 ? 1 : 0, 10, 1 / 60); gifts.update(performance.now(), time);
+    const za = zoomCam(); U.hov.value.y = damp(U.hov.value.y, hovI >= 0 ? 1 : 0, 10, dtNow); U.hvg.value.y = damp(U.hvg.value.y, hovG >= 0 ? 1 : 0, 10, dtNow); gifts.update(performance.now(), time);
     const L = (k) => lerp(a[k], b[k], f), el = degToRad(elD), az = degToRad(azD), late = clamp(X - 3, 0, 1);
     for (const k of COL) U[uName[k] || k].value.lerpColors(a[k], b[k], f);
     U.dir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
@@ -955,7 +966,7 @@ async function build() {
     if (xe) { ride(X, time); if (za > .02) for (const m of U.rig.value) if (Math.hypot(m.elements[12] - camera.position.x, m.elements[13] - camera.position.y, m.elements[14] - camera.position.z) < 4) xe.grp.visible = false; }      // đang xem ảnh: đoàn xe không bay xuyên máy
     sortPuffs(); renderer.info.reset();
     const bl = X < 3 ? .6 * clamp((X - 2.7) / .3, 0, 1) : lerp(.6, .8, late);
-    if (post && tier < 3) { post.bloom.enabled = bl > .01; post.bloom.strength = bl * .16; post.composer.render(); } else renderer.render(scene, camera);
+    if (post && tier < 3) post.render(bl > .01 ? bl * .16 : 0); else renderer.render(scene, camera);
   }
   /* Đoàn xe bay theo đồng hồ của riêng nó, từ lúc mở trang và ở mọi chương; cuộn chỉ đổi góc nhìn. Bản tĩnh (giảm chuyển động, máy không GPU): một tư thế ở chương 4 và 5 */
   let was = null;
@@ -967,10 +978,21 @@ async function build() {
   }
   const h1 = $('h1.title'), endT = $('p.title');
   if (hq) {                                            // hậu kỳ chỉ cho máy tính, chỉ nạp khi cần
-    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(addons);
-    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .6, .35, 1);
-    const size = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => size(w / 2, h / 2);      // nửa phân giải
-    composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass()); post = { composer, bloom };
+    /* EffectComposer giữ hai đệm khử răng cưa và cộng quầng sáng vào đệm đó, nên GPU phải gộp mẫu toàn màn hai lần mỗi khung. Ở đây chỉ một đệm: vẽ cảnh → tính quầng ở cỡ nhỏ → cộng, nén sáng và đổi màu trong một lượt ra màn. Hình y hệt */
+    const [{ FullScreenQuad }, { UnrealBloomPass }] = await Promise.all(addons);
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .6, .35, 1), quad = new FullScreenQuad(), HB = bloom.renderTargetsHorizontal, VB = bloom.renderTargetsVertical;
+    const last = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: uv(rt.texture), b: uv(HB[0].texture), k: uv(0) }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `uniform sampler2D a, b; uniform float k; varying vec2 u; void main(){ vec4 g = k > 0. ? texture2D(b, u) : vec4(0.); gl_FragColor = vec4(texture2D(a, u).rgb+g.rgb, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+    const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); quad.render(renderer); };
+    post = { size(w, h) { rt.setSize(w, h); bloom.setSize(w / 2, h / 2); }, render(strength) {
+      renderer.setRenderTarget(rt); renderer.render(scene, camera); const on = strength > 0;
+      if (on) { bloom.highPassUniforms.tDiffuse.value = rt.texture; pass(bloom.materialHighPassFilter, bloom.renderTargetBright);
+        let src = bloom.renderTargetBright; bloom.separableBlurMaterials.forEach((m, i) => { for (const [to, dir] of [[HB[i], UnrealBloomPass.BlurDirectionX], [VB[i], UnrealBloomPass.BlurDirectionY]]) { m.uniforms.colorTexture.value = src.texture; m.uniforms.direction.value = dir; pass(m, to); src = to; } });
+        const c = bloom.compositeMaterial.uniforms; c.bloomStrength.value = strength; c.bloomRadius.value = bloom.radius; c.bloomTintColors.value = bloom.bloomTintColors; pass(bloom.compositeMaterial, HB[0]); }
+      last.uniforms.k.value = on ? 1 : 0; pass(last, null); } };
   }
   layout(); let size0 = ''; addEventListener('resize', () => { measure(); const k = innerWidth + 'x' + canvas.clientHeight + '@' + devicePixelRatio; if (k !== size0) { size0 = k; layout(); draw(); } onScroll(); }); size0 = innerWidth + 'x' + canvas.clientHeight + '@' + devicePixelRatio;
 
@@ -979,7 +1001,9 @@ async function build() {
   let crawl = 0, lazy = false;
   const wall = () => Date.now() / 1000 % 60000;                  // bội chung của 240 s (đung đưa) và 5000 s (shader): thức dậy sau khi ngủ vẫn đúng pha, không tua
   let beat = 0; const goLazy = () => { lazy = true; renderer.setAnimationLoop(null); clearTimeout(beat); if (NEN) return draw(); onDemand = () => { smooth = exact; apply(smooth, 0); }; onDemand(); };
-  const loop = () => { timer.update(); const raw = timer.getDelta(), dt = Math.min(raw, 1 / 20);
+  // Đứng yên trên màn 120 Hz trở lên: vẽ cách khung, mây và tuyết trôi vẫn đủ 60 khung/giây mà máy đỡ nóng một nửa. Cuộn, bóc quà, xem ảnh thì vẽ đủ khung
+  let beatMs = 16, beatAt = 0, skip = false;
+  const loop = (now) => { beatMs = lerp(beatMs, Math.min(now - beatAt, 50), .1); beatAt = now; skip = !skip && beatMs < 9.5 && Math.abs(exact - smooth) < 1e-3 && gifts.G.i < 0 && zNow(now).a < 1e-4; if (skip) return; timer.update(now); const raw = timer.getDelta(), dt = Math.min(raw, 1 / 20); dtNow = dt;
     crawl = lerp(crawl, Math.min(raw, .25), .1); if (crawl > .11) return goLazy();                 // trung bình trượt: chịu được khung nhanh chậm xen kẽ
     govern(dt); smooth = damp(smooth, exact, 5.5, dt); apply(smooth, timer.getElapsed()); };
   let last = 0; const loopNen = (now) => { if (now - last < 31) return; const raw = Math.min((now - last) / 1000, NHE ? .5 : .25); last = now;      // ~30 khung/giây
@@ -1004,6 +1028,7 @@ async function build() {
     run(); document.addEventListener('visibilitychange', run); setInterval(() => { if (reduce || lazy) run(); }, 6e4);
     window.__nen = { get hour() { return hour(); }, set hour(v) { fixed = v; draw(); } }; return;
   }
+  setTimeout(gifts.load, 1500);                              // sau màn tải và lượt nhạc đầu
   if (!reduce) { if (!lazy) renderer.setAnimationLoop(loop); document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden || lazy ? null : loop)); }
 }
 document.fonts.ready.then(() => { measure(); onScroll(); });
