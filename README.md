@@ -35,8 +35,9 @@ Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc 
 
 - `sapa-2.jpg`: [PhiLinhPhiLan](https://www.flickr.com/photos/61035477@N08/15377896956), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
 - `sapa-1.jpg`: [Nguyen Duc Loi](https://www.flickr.com/photos/85675121@N04/7862905458), CC BY 2.0
-- `may.jpg`: [ePi.Longo](https://www.flickr.com/photos/56278354@N00/3166187621), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
-
+- `iphone.webp`, `hop-iphone.webp`: iPhone 18 Pro và hộp, [Olgierd Rudak](https://commons.wikimedia.org/wiki/File:Apple_iPhone_18_Pro_(2026-11-13)_2.jpg) ([hộp](https://commons.wikimedia.org/wiki/File:Apple_iPhone_18_Pro_box_(2026-11-12).jpg)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), đã nắn thẳng và tách nền; bản sửa cũng theo CC BY-SA 4.0
+- `ipad.webp`: iPad Pro M5, [茅野ふたば](https://commons.wikimedia.org/wiki/File:11-inch_iPad_Pro_M5_with_Apple_Pencil_Pro.jpg), CC BY-SA 4.0, đã nắn thẳng, tách nền, xoá dây chống trộm; bản sửa cũng theo CC BY-SA 4.0
+- `li-xi.webp`: bao lì xì, [Biheo2812](https://commons.wikimedia.org/wiki/File:Bao_l%C3%AC_x%C3%AC1.jpg), CC0, đã nắn thẳng và tách nền
 - `tien.jpg`: mặt sau tờ 100.000 đồng, nguồn Ngân hàng Nhà nước Việt Nam, lấy từ [Wikipedia tiếng Việt](https://vi.wikipedia.org/wiki/T%E1%BA%ADp_tin:100nghins.jpg) (Wikipedia xếp là hình không tự do). Giữ 408×184 điểm, tức 72 dpi ở cỡ thật, theo Nghị định 87/2023/NĐ-CP; đừng thay bằng bản nét hơn hay sửa hình.
 
 ## Ảnh trên cây
