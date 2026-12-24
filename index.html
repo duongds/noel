@@ -13,8 +13,9 @@
   (() => { const q = new URLSearchParams(location.search), c = document.documentElement.classList; if (q.has('nen')) c.add('nen'); if (q.has('anh')) c.add('anh'); if (q.has('qua')) c.add('qua'); if (!c.contains('nen')) return; const d = new Date(), h = q.has('gio') ? parseFloat(q.get('gio')) : d.getHours() + d.getMinutes() / 60; if (h >= 17.4 || h < 6) c.add('toi'); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js" crossorigin>
+<link rel="modulepreload" media="(min-width:768px)" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js" crossorigin><link rel="modulepreload" media="(min-width:768px)" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/Pass.js" crossorigin><link rel="modulepreload" media="(min-width:768px)" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/shaders/CopyShader.js" crossorigin><link rel="modulepreload" media="(min-width:768px)" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/shaders/LuminosityHighPassShader.js" crossorigin>
 <style>
   :root { --ink:#1f3a2c; --paper:#f4ead8; }
   * { box-sizing:border-box; } html { background:#e9eef0; }
@@ -344,7 +345,7 @@ async function build() {
       c = mix(c, sun, k*(pow(al, 5.)*exp(-h*6.5)*.5*low + pow(s, 14.)*.22));
       c *= 1.-vec3(.24,.40,.42)*k*(1.-smoothstep(.015, .06, abs(dir.y)));                          // trời sát lúc lặn sẫm xuống để đĩa mặt trời tách ra
       return mix(c, vec3(1.,.62,.28)*max(sun.r,.6), k*(pow(s, 60.)*.16+pow(s, 500.)*.6)); }
-    vec3 air(vec3 c, vec3 w){ vec3 d = w-cameraPosition; float l = length(d); d /= l; d.y = max(d.y, .002);
+    vec3 air(vec3 c, vec3 w){ vec3 d = w-cameraPosition; float l = length(d); if (l < 18./haze) return c; d /= l; d.y = max(d.y, .002);      // gần hơn 18 đơn vị: sương bằng 0
       return mix(c, skyBase(normalize(d)), mix(.92, 1., smoothstep(240., 520., l))*smoothstep(18./haze, 80./pow(haze, .6)*1.5, l)); }
     float treeShade(vec3 w){                                // bóng cây thông: giao tia nắng với hình nón, không cần shadow map
       vec2 sd = -normalize(dir.xz); float s = dot(w.xz, sd), off = abs(dot(w.xz, vec2(-sd.y, sd.x)));
@@ -360,9 +361,9 @@ async function build() {
       c += sun*low*k*pow(al, 150.)*smoothstep(.35, .85, upw)*sh*.42;                               // vệt nắng dẫn từ mặt trời tới máy
       c += sun*thin*pow(back, 24.)*.30*k;
       c = mix(c, shadeC*mix(.58, .92, low), (1.-sh)*mix(.92, .7, low));
-      vec3 q = vec3(0., 2.4, 0.)-w; float d = length(q);
+      if (X < 2.7) return c; vec3 q = vec3(0., 2.4, 0.)-w; float d = length(q);      // đèn chưa bật
       return c + warm*vec3(1.,.74,.44)*lampLow()*exp(-d*d/mix(36., 60., smoothstep(3., 4., X)))*(.7+.6*max(dot(n, q/d), 0.))*mix(1.3, .85, smoothstep(3., 4., X)); }
-    float dive(vec3 w){ return 1.-smoothstep(-.25, .42, w.y-1.55+1.5*(1.-smoothstep(4.9, 7., length(w.xz)))-(texture2D(noiseT, w.xz*.07+.1).r-.5)*.3); }   // 1 = đã chìm trong mây
+    float dive(vec3 w){ if (w.y > 2.15) return 0.; return 1.-smoothstep(-.25, .42, w.y-1.55+1.5*(1.-smoothstep(4.9, 7., length(w.xz)))-(texture2D(noiseT, w.xz*.07+.1).r-.5)*.3); }   // 1 = đã chìm trong mây
     vec3 airT(vec3 c, vec3 w){ float k = dive(w); if (k < .01) return air(c, w); vec3 v = normalize(cameraPosition-w), q = w; vec2 sd = -normalize(dir.xz);
       q.xz -= sd*max(dot(w.xz, sd), 0.)*2.*(1.-smoothstep(.05, .2, dir.y));                      // nắng sát chân trời: lấy màu mây phía không bị chính cây che, khỏi thành vệt xám
       return air(mix(c, cloudLight(normalize(vec3(0.,1.,0.)+v*.4), v, q, .1), smoothstep(0., .5, k)), w); }`;   // cho mọi thứ thuộc cây: gốc tan dần vào mây
@@ -437,18 +438,23 @@ async function build() {
   for (const q of puffs) { const r = Math.hypot(q.x, q.z); if (r > 15) continue; const need = 5.5 + q.s * .42; let R1 = r; if (r < need) { R1 = need + (q.ph - .3) * 1.4; q.x *= R1 / r; q.z *= R1 / r; } q.y = Math.min(q.y, lerp(.25, 1.5, smoothstep(R1, 6.5, 14)) - q.s * .27); }      // mây dạt ra và hạ thấp quanh gốc: thấy thân cây, nền tuyết và hộp quà
   const NP = puffs.length, aP = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), aQ = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4); aP.setUsage(THREE.DynamicDrawUsage); aQ.setUsage(THREE.DynamicDrawUsage);
   const quadI = (attrs, n) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); for (const k in attrs) g.setAttribute(k, attrs[k]); g.instanceCount = n; return g; };
-  mesh(quadI({ aP, aQ }, NP), shader(`attribute vec4 aP,aQ; uniform float t; varying vec2 u,c; varying vec3 w,ax,ay,az; varying float fd,ph;
+  /* Mỗi cụm mây chỉ lấp 27–38% tấm vuông của nó; phần trống vẫn bị tô rồi bỏ. Thay bằng đa giác 12 cạnh ôm sát từng mẫu: HULL = khoảng cách từ tâm tới mép theo 12 hướng, đo từ atlas (đổi cách nướng atlas thì đo lại) */
+  const HULL = [[.93, .82, .631, .43, .719, .988, .992, 1.019, .854, .617, .861, 1.004], [.914, .733, .457, .32, .387, .536, .664, .706, .628, .633, .793, .94], [.664, .557, .469, .523, .645, .902, .992, 1.098, .94, .68, .612, .683], [.789, .72, .622, .43, .45, .541, .664, .696, .655, .555, .748, .794]];
+  U.hull = uv(HULL.flatMap((h) => h.map((d, k) => { const a = (d + .05), b = (h[(k + 1) % 12] + .05), t = k * Math.PI / 6, m = (b - a * Math.cos(Math.PI / 6)) / .5; return new THREE.Vector2(Math.cos(t) * a - Math.sin(t) * m, Math.sin(t) * a + Math.cos(t) * m); }))); U.hpx = uv(800);
+  const gon = quadI({ aP, aQ }, NP); gon.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 36 }, (_, i) => i % 3 ? 0 : i / 3), 3)); gon.setIndex(Array.from({ length: 10 }, (_, i) => [0, i + 1, i + 2]).flat());
+  mesh(gon, shader(`attribute vec4 aP,aQ; uniform float t,hpx; uniform vec2 hull[48]; varying vec2 u,c; varying vec3 w,ax,ay,az; varying float fd,ph;
     void main(){ vec3 o = aP.xyz; o.y += sin(t*.6999468+aQ.y*6.28)*.08; vec3 f = normalize(cameraPosition-o); ax = normalize(cross(vec3(0.,1.,0.), f)); ay = cross(f, ax); az = f;
-      float fl = aQ.y > .5 ? -1. : 1.; w = o+(ax*position.x+ay*position.y*.78)*aP.w*.5*1.25; u = position.xy*vec2(fl,1.); ax *= fl; c = vec2(mod(aQ.x,2.), floor(aQ.x/2.)); ph = aQ.y;
+      float fl = aQ.y > .5 ? -1. : 1.; u = hull[int(aQ.x*12.+position.x+.5)]; u += normalize(u)*max(0., 60.*distance(cameraPosition, o)/(aP.w*projectionMatrix[1][1]*hpx)-.14)*1.3;      // cụm nhỏ trên màn lấy ảnh thu nhỏ nên loang rộng hơn
+      w = o+(ax*u.x*fl+ay*u.y*.78)*aP.w*.5*1.25; ax *= fl; c = vec2(mod(aQ.x,2.), floor(aQ.x/2.)); ph = aQ.y;
       vec4 mv = viewMatrix*vec4(w,1.); float dc = distance(cameraPosition, o), up = smoothstep(-.7, .3, o.y+aP.w*.3-cameraPosition.y); fd = smoothstep(1.5, 6., -mv.z)*mix(1., smoothstep(.9, 2.1, dc/aP.w), up)*aQ.w; vec4 near = mv; near.z = min(near.z+aP.w*aQ.z, -.25); gl_Position = projectionMatrix*mv; vec4 q = projectionMatrix*near; gl_Position.z = q.z/q.w*gl_Position.w; }`, `
     uniform sampler2D puffT; varying vec2 u,c; varying vec3 w,ax,ay,az; varying float fd,ph;
     void main(){ vec2 at = (c+clamp(u*.5+.5, .02, .98))*.5; vec4 s = texture2D(puffT, at), b = texture2D(puffT, at, 3.2); float nz = texture2D(noiseT, u*.35+ph*7.+vec2(t*.003,0.)).r, nf = texture2D(noiseT, u*1.15+ph*3.).g;
       float a = smoothstep(.03, 1.12, mix(s.a, b.a, .35)*1.35-(1.-b.a)*(nz*.75+nf*.75))*fd*smoothstep(1., .84, max(abs(u.x), abs(u.y))); if (a < .01) discard;
       vec2 xy = mix(s.rg, b.rg, .82)*2.-1.; vec3 n = normalize(ax*xy.x+ay*(xy.y*.8+.12+u.y*.42)+az*.62+(nz-.5)*.3+vec3(nf-.5, nz-nf, 0.)*.45);
       vec3 cc = cloudLight(n, normalize(cameraPosition-w), w, 1.-smoothstep(.1, .8, b.a*(.3+b.b)));
-      gl_FragColor = vec4(mix(air(cc, w), cc, .10), a);`, { transparent: true, depthWrite: false }), 5);
+      gl_FragColor = vec4(mix(air(cc, w), cc, .10), a);`, { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 5);      // mẫu lật gương thì đa giác quay ngược chiều
   let eye0 = [], stale = true;
-  function sortPuffs() { const e = camera.matrixWorld.elements, p = camera.position, k = [p.x, p.y, p.z, e[8], e[9], e[10]]; if (!stale && k.every((v, i) => Math.abs(v - eye0[i]) < 1e-4)) return; eye0 = k; stale = false;      // máy đứng yên: thứ tự không đổi, khỏi sắp và khỏi nạp lại
+  function sortPuffs() { const e = camera.matrixWorld.elements, p = camera.position, k = [p.x, p.y, p.z, e[8], e[9], e[10]]; if (!stale && k.every((v, i) => Math.abs(v - eye0[i]) < (NEN ? .05 : 1e-4))) return; eye0 = k; stale = false;      // máy đứng yên: thứ tự không đổi, khỏi sắp và khỏi nạp lại. Hình nền trôi 5 cm mỗi giây: xếp lại khoảng mỗi giây một lần
     for (const q of puffs) q.d = (q.x - p.x) * e[8] + (q.y - p.y) * e[9] + (q.z - p.z) * e[10];
     puffs.sort((a, b) => a.d - b.d).forEach((q, i) => { aP.setXYZW(i, q.x, q.y, q.z, q.s); aQ.setXYZW(i, q.id, q.ph, q.bias, q.op); }); aP.needsUpdate = aQ.needsUpdate = true; }
 
@@ -516,7 +522,7 @@ async function build() {
   for (const c of [CH[2].p, CH[2].m.p]) for (let k = 1; k <= 7; k++) for (const y of [0, .3]) block.push({ p: orn[0].p.clone().add(V(0, y, 0)).lerp(V(...c), k * .06), r: y ? .16 : .3 });
   for (let i = 0; i <= 640; i += 3) { const g = garland.getPoint(i / 640); if (g.distanceTo(orn[0].p) < 2.6) for (const c of [CH[2].p, CH[2].m.p]) for (let k = 0; k < 5; k++) block.push({ p: g.clone().lerp(V(...c), k * .035), r: .07 }); }      // đoạn kim tuyến trong khung chương 3
   // Không nhánh kim nào xuyên qua bóng: co ngắn, không được thì bỏ
-  for (let i = fr.length - 1; i >= 0; i--) { const q = fr[i], hit = () => block.some((o) => { const dx = o.p.x - q.p.x, dy = o.p.y - q.p.y, dz = o.p.z - q.p.z, s = clamp(dx * q.d.x + dy * q.d.y + dz * q.d.z, 0, q.l); return Math.hypot(dx - q.d.x * s, dy - q.d.y * s, dz - q.d.z * s) < o.r * 1.02 + q.l * .13; }); let n = 0; while (hit() && n++ < 3) q.l *= .62; if (n > 3) fr.splice(i, 1); }
+  for (let i = fr.length - 1; i >= 0; i--) { const q = fr[i], hit = () => block.some((o) => { const dx = o.p.x - q.p.x, dy = o.p.y - q.p.y, dz = o.p.z - q.p.z, R = o.r * 1.02 + q.l * .13; if (dx * dx + dy * dy + dz * dz > (R + q.l) * (R + q.l)) return false; const s = clamp(dx * q.d.x + dy * q.d.y + dz * q.d.z, 0, q.l), x = dx - q.d.x * s, y = dy - q.d.y * s, z = dz - q.d.z * s; return x * x + y * y + z * z < R * R; }); let n = 0; while (hit() && n++ < 3) q.l *= .62; if (n > 3) fr.splice(i, 1); }
 
   // Nhánh kim: InstancedMesh, mỗi thẻ gập chữ V và võng nhẹ; aM = (độ hở, ngả màu, gần bóng đèn, vòng đèn)
   { const g = new THREE.PlaneGeometry(1, 1, 2, 2).translate(0, .5, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -Math.abs(P.getX(i)) * .42 - Math.pow(P.getY(i), 2) * .13);
@@ -524,7 +530,7 @@ async function build() {
     // Vẽ từ ngọn cành ngoài vào thân, sau mọi vật đặc: phần bị che bị loại trước khi tô màu. Hình không đổi, chỉ đổi thứ tự
     const far = (q) => Math.hypot(q.p.x + q.d.x * q.l * .7, q.p.z + q.d.z * q.l * .7), slot = []; fr.map((q, i) => [far(q), i]).sort((a, b) => b[0] - a[0]).forEach(([, i], k) => { slot[i] = k; }); o.renderOrder = 1;
     fr.forEach((q, n) => { const i = slot[n]; X.crossVectors(q.d, q.n).normalize(); Z.crossVectors(X, q.d).normalize(); M.makeBasis(X, q.d, Z).scale(S.set(q.l * q.w, q.l, q.l)).setPosition(q.p); o.setMatrixAt(i, M); q.vn.toArray(aN, i * 3);
-      const e = q.p.clone().addScaledVector(q.d, q.l * .6); let ld = 0, best = 9, lk = 0; for (const b of bulbs) { const d = b.p.distanceTo(e); if (d < 1.6) { ld += Math.exp(-d * d * 11) + .035 * Math.exp(-d * d * 1.7); if (d < best) { best = d; lk = b.k; } } }
+      const e = q.p.clone().addScaledVector(q.d, q.l * .6); let ld = 0, best = 9, lk = 0; for (const b of bulbs) { const dd = b.p.distanceToSquared(e); if (dd < 2.56) { const d = Math.sqrt(dd); ld += Math.exp(-d * d * 11) + .035 * Math.exp(-d * d * 1.7); if (d < best) { best = d; lk = b.k; } } }
       aM.set([q.ao, rnd(), Math.min(1.4, ld), lk], i * 4); });
     g.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 3)); g.setAttribute('aM', new THREE.InstancedBufferAttribute(aM, 4));
     o.material = shader(`attribute vec3 aN; attribute vec4 aM; varying vec2 u; varying vec3 w,n; varying vec4 m; void main(){ u = uv; m = aM; vec4 p = modelMatrix*instanceMatrix*vec4(position,1.); w = p.xyz; n = aN+normalize(mat3(instanceMatrix)*normal)*.28; gl_Position = projectionMatrix*viewMatrix*p; }`, `
@@ -1055,10 +1061,13 @@ async function build() {
     keys = CH.map((c) => { const v = portrait.matches ? c.m : c, { p, t, fov } = v, d = aim(p, t), a = aim(p, ANCHOR); return { ph: Math.atan2(p[0], p[2]), ro: Math.log(Math.hypot(p[0], p[2])), y: p[1], dy: d[0] - a[0], dp: d[1] - a[1], fov, el: v.el ?? c.mood.el, az: v.az ?? c.mood.az }; });
     if (xe) { xe.eyes.length = 0; const add = (r) => { const c = camera.position; xe.eyes.push([c.x, c.y, c.z, r]); }; if (NEN) xe.eyes.push([0, CAM.y, CAM.ro, 11]); else { for (let x = 1; x <= 3.6; x += .1) { fly(x); if (Math.hypot(camera.position.x, camera.position.z) < 15) add(2.8); } [9, 5, 2.8, 7, 9].forEach((r, i) => { fly(i); add(r); }); } }      // vùng cấm quanh máy quay: đoàn xe không bao giờ bay xuyên qua người xem
     stale = true; for (const q of puffs) if (q.eye !== undefined) q.y = (NEN ? CAM.y : keys[3].y) + q.eye;                                          // rặng mây ngang tầm mắt chương 4
-    const h = canvas.clientHeight, pr = Math.min(devicePixelRatio, tiers[tier]); camera.aspect = innerWidth / h; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, h, false);
+    const h = canvas.clientHeight, pr = Math.min(devicePixelRatio, tiers[tier]); camera.aspect = innerWidth / h; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, h, false); U.hpx.value = canvas.height;
     if (post) post.size(canvas.width, canvas.height);
   }
-  const govern = (dt) => { if (++seen < 40) return; slow = dt > (NEN ? 1 / 20 : 1 / 42) ? slow + 1 : Math.max(0, slow - 2); if (slow > 90 && tier < tiers.length - 1) { tier++; slow = 0; layout(); } };
+  // Máy chậm kéo dài thì hạ một nấc nét, rồi so nhịp trước và sau: không nhanh hơn 10% (vd iPhone tiết kiệm pin khoá 30 khung/giây) thì trả lại nét cũ và thôi
+  let pace = 1 / 60, before = 0, trial = 0, held = false;
+  const govern = (dt) => { if (++seen < 40 || held) return; pace = lerp(pace, dt, .06); if (trial) { if (--trial) return; if (pace > before * .9) { tier--; held = true; layout(); } slow = 0; return; }
+    slow = dt > (NEN ? 1 / 20 : 1 / 48) ? slow + 1 : Math.max(0, slow - 2); if (slow > 90 && tier < tiers.length - 1) { before = pace; trial = 90; tier++; slow = 0; layout(); } };
   // Khoá phụ mặt trời: hạ nhanh rồi đứng chờ trên mép mây trong lúc đèn bật
   const sunEl = (x) => { if (x <= 2 || x >= 3) return null; return x < 2.7 ? lerp(9, .6, 1 - Math.pow(1 - (x - 2) / .7, 2)) : lerp(.6, .2, (x - 2.7) / .3); };
 
@@ -1096,7 +1105,9 @@ async function build() {
   if (hq) {                                            // hậu kỳ chỉ cho máy tính, chỉ nạp khi cần
     /* EffectComposer giữ hai đệm khử răng cưa và cộng quầng sáng vào đệm đó, nên GPU phải gộp mẫu toàn màn hai lần mỗi khung. Ở đây chỉ một đệm: vẽ cảnh → tính quầng ở cỡ nhỏ → cộng, nén sáng và đổi màu trong một lượt ra màn. Hình y hệt */
     const [{ FullScreenQuad }, { UnrealBloomPass }] = await Promise.all(addons);
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .6, .35, 1), quad = new FullScreenQuad(), HB = bloom.renderTargetsHorizontal, VB = bloom.renderTargetsVertical;
+    // 32 bit mỗi điểm thay vì 64: nửa bộ nhớ, nửa băng thông, hạt nhiễu sẵn có che hết sọc. Máy không vẽ được kiểu này thì quay về nửa số thực
+    const g2 = renderer.getContext(), slim = !!g2.getExtension('EXT_color_buffer_float') && [...(g2.getInternalformatParameter(g2.RENDERBUFFER, g2.R11F_G11F_B10F, g2.SAMPLES) ?? [])].includes(4);
+    const rt = new THREE.WebGLRenderTarget(4, 4, { ...(slim ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }), samples: 4 }), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .6, .35, 1), quad = new FullScreenQuad(), HB = bloom.renderTargetsHorizontal, VB = bloom.renderTargetsVertical;
     const last = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: uv(rt.texture), b: uv(HB[0].texture), k: uv(0) }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `uniform sampler2D a, b; uniform float k; varying vec2 u; void main(){ vec4 g = k > 0. ? texture2D(b, u) : vec4(0.); gl_FragColor = vec4(texture2D(a, u).rgb+g.rgb, 1.);
         #include <tonemapping_fragment>
@@ -1117,11 +1128,12 @@ async function build() {
   let crawl = 0, lazy = false;
   const wall = () => Date.now() / 1000 % 60000;                  // bội chung của 240 s (đung đưa) và 5000 s (shader): thức dậy sau khi ngủ vẫn đúng pha, không tua
   let beat = 0; const goLazy = () => { lazy = true; renderer.setAnimationLoop(null); clearTimeout(beat); if (NEN) return draw(); onDemand = () => { smooth = exact; apply(smooth, 0); }; onDemand(); };
-  // Đứng yên trên màn 120 Hz trở lên: vẽ cách khung, mây và tuyết trôi vẫn đủ 60 khung/giây mà máy đỡ nóng một nửa. Cuộn, bóc quà, xem ảnh thì vẽ đủ khung
-  let beatMs = 16, beatAt = 0, skip = false;
-  const loop = (now) => { beatMs = lerp(beatMs, Math.min(now - beatAt, 50), .1); beatAt = now; skip = !skip && beatMs < 9.5 && Math.abs(exact - smooth) < 1e-3 && gifts.G.i < 0 && zNow(now).a < 1e-4; if (skip) return; timer.update(now); const raw = timer.getDelta(), dt = Math.min(raw, 1 / 20); dtNow = dt;
+  /* Máy nóng dần là do vẽ lại toàn cảnh liên tục, nên vẽ thưa theo mức có người dùng: đang cuộn, bóc quà, xem ảnh thì đủ khung; đứng yên thì 60–80 khung/giây; 15 giây không ai động vào thì 30–38 (gap: số ms tối thiểu giữa hai khung, chọn để màn 60, 75, 90, 120, 144 Hz đều ra nhịp chẵn). Chạm, rê chuột, gõ phím là trở lại ngay */
+  let drawn = 0, awake = performance.now(); const wake = (e) => { if (e.type !== 'pointermove' || e.movementX || e.movementY) awake = performance.now(); };      // chuột đứng im trình duyệt vẫn có lúc gửi pointermove
+  for (const k of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchmove', 'focus']) addEventListener(k, wake, { passive: true, capture: true });
+  const loop = (now) => { const busy = Math.abs(exact - smooth) >= 1e-3 || gifts.G.i >= 0 || zNow(now).a >= 1e-4, gap = busy ? 0 : now - awake < 15000 ? 12 : 26; if (now - drawn < gap) return; drawn = now; timer.update(now); const raw = timer.getDelta(), dt = Math.min(raw, 1 / 20); dtNow = dt;
     crawl = lerp(crawl, Math.min(raw, .25), .1); if (crawl > .11) return goLazy();                 // trung bình trượt: chịu được khung nhanh chậm xen kẽ
-    govern(dt); smooth = damp(smooth, exact, 5.5, dt); apply(smooth, timer.getElapsed()); };
+    if (gap < 20) govern(dt); smooth = damp(smooth, exact, 5.5, dt); apply(smooth, timer.getElapsed()); };
   let last = 0; const loopNen = (now) => { if (now - last < 31) return; const raw = Math.min((now - last) / 1000, NHE ? .5 : .25); last = now;      // ~30 khung/giây
     crawl = lerp(crawl, raw, .1); if (crawl > (NHE ? .3 : .11)) return goLazy(); govern(raw); applyDay(wall()); };
   // Siêu nhẹ: hẹn giờ 100 ms thay vì requestAnimationFrame, để máy được ngủ giữa hai khung chứ không bị gọi dậy 60–120 lần mỗi giây
