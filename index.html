@@ -75,6 +75,21 @@
   @media (hover:none) { main, .nen body { cursor:pointer; } }      /* Safari iOS chỉ sinh click cho phần tử có con trỏ tay: thiếu dòng này thì chạm để gọi đoàn xe hay bóc quà không ăn, nhạc cũng không bật */
   #nut button { transition:background .6s, scale .15s; } #nut button:active, #xem button:active { scale:.9; }
   #qua .x { position:absolute; top:max(.9rem, env(safe-area-inset-top)); right:max(.9rem, env(safe-area-inset-right)); width:44px; height:44px; padding:10px; border:0; border-radius:50%; background:rgb(18 14 40 / .5); color:inherit; cursor:pointer; } #qua .x svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; } #qua .x:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+  /* Hộp cài đặt: bấm vào gốc cây. Nút trong #nut chỉ hiện khi đi bằng phím Tab */
+  #cai { width:min(25rem, calc(100vw - 2rem)); max-height:calc(100svh - 2rem); margin:auto; padding:1.4rem 1.6rem 1.5rem; border:0; border-radius:16px; overflow:auto; overscroll-behavior:contain; outline:none; color:#1f3a2c; background:#f8f0e0; box-shadow:0 24px 70px rgb(18 14 40 / .45); opacity:0; translate:0 14px; transition:opacity .28s, translate .28s; font-variant-numeric:lining-nums; }
+  #cai::backdrop { background:rgb(18 14 40 / .42); opacity:0; transition:opacity .28s; } #cai.mo, #cai.mo::backdrop { opacity:1; } #cai.mo { translate:0 0; }
+  #cai h2 { margin:0 0 .5rem; font-size:2rem; font-weight:500; line-height:1.15; } #cai .hol { font-size:1.7rem; }
+  #cai .x { position:absolute; top:.9rem; right:.9rem; width:44px; height:44px; padding:10px; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; } #cai .x:hover { background:rgb(31 58 44 / .09); } #cai .x svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; }
+  #cai .d { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:3.4rem; padding:.5rem 0; border-top:1px solid rgb(31 58 44 / .16); cursor:pointer; } #cai .d[hidden] { display:none; } #cai small { display:block; font-size:1rem; line-height:1.25; color:#52685b; }
+  #cai input[type=checkbox] { appearance:none; flex:none; position:relative; width:50px; height:30px; margin:0; border-radius:15px; background:#8f9c93; cursor:pointer; transition:background .2s; } #cai input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fffaf0; box-shadow:0 1px 3px rgb(0 0 0 / .3); transition:translate .2s; } #cai input[type=checkbox]:checked { background:#a8261f; } #cai input[type=checkbox]:checked::after { translate:20px 0; }
+  #cai select { max-width:14rem; min-width:0; height:44px; padding:0 2.2rem 0 .9rem; border:1px solid rgb(31 58 44 / .35); border-radius:10px; appearance:none; font:inherit; font-size:1.15rem; text-overflow:ellipsis; color:inherit; background:#fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f3a2c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .6rem center/20px; cursor:pointer; }
+  #cai input[type=range] { width:14rem; min-width:0; height:44px; margin:0; accent-color:#a8261f; cursor:pointer; }
+  #cai .c { display:flex; gap:.7rem; margin-top:1rem; } #cai .c button { flex:1; min-height:48px; padding:.3rem .8rem; border:1px solid rgb(31 58 44 / .35); border-radius:10px; font:inherit; line-height:1.15; color:inherit; background:none; cursor:pointer; } #cai .c .ok { border-color:transparent; color:#fff3da; background:#1f4a35; } #cai .c button:active { scale:.98; }
+  #cai :is(button, select, input):focus-visible { outline:2px solid #a8261f; outline-offset:2px; }
+  #nut .s:not(:focus-visible) { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+  @media (max-width:767px) and (max-aspect-ratio:1/1) { #cai { margin-bottom:max(1rem, env(safe-area-inset-bottom)); padding:1.2rem 1.2rem 1.2rem; } #cai :is(select, input[type=range]) { width:12.5rem; } }
+  @media (hover:none) { #cai .xe small { display:none; } }
+  @media (prefers-reduced-motion:reduce) { #cai, #cai::backdrop, #cai input, #cai input::after { transition:none; } }
   .keo { display:none; }
   @media (max-width:767px) and (max-aspect-ratio:1/1) {
     /* Nút xuống đáy, vừa tầm ngón cái: quà (và ảnh) bên trái, chấm chương ở giữa, nhạc bên phải; có nền riêng nên không chìm vào cây */
@@ -102,8 +117,19 @@
 <div id="nut">
   <button type="button" class="q" aria-label="Bóc một hộp quà" title="Bóc quà"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="1"/><path d="M3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.500 7 4.900 7 3 10.500 2.600 12 7.500 13.500 2.600 17 3 17 4.900 17 6.500 15 7.500 12 7.500"/></svg></button>
   <button type="button" class="a" aria-label="Xem ảnh trên cây" title="Xem ảnh"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 3 3-2.5L20 17"/></svg></button>
+  <button type="button" class="s" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button type="button" class="m" aria-label="Nhạc nền" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path class="tat" d="M3 3l18 18"/></svg></button>
 </div>
+<dialog id="cai" aria-labelledby="cai-t" tabindex="-1" autofocus><button type="button" class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <h2 id="cai-t">Cài đặt</h2>
+  <label class="d"><span>Nhạc nền</span><select name="nhac"></select></label>
+  <label class="d am"><span>Âm lượng</span><input type="range" name="am" min="0" max="100" step="5"></label>
+  <label class="d xe"><span>Đoàn xe bay<small>Phím cách cũng dừng và bay tiếp</small></span><input type="checkbox" role="switch" name="xe"></label>
+  <label class="d"><span>Tuyết rơi<small>Từ lúc cây lên đèn</small></span><input type="checkbox" role="switch" name="tuyet"></label>
+  <label class="d"><span>Ảnh trên cây<small>Bấm vào ảnh để xem lớn</small></span><input type="checkbox" role="switch" name="anh"></label>
+  <label class="d"><span>Bóc quà<small>Bấm vào hộp quà dưới gốc cây</small></span><input type="checkbox" role="switch" name="qua"></label>
+  <div class="c"><button type="button" class="l">Sao chép link</button><button type="button" class="ok">Xong</button></div>
+</dialog>
 <dialog id="qua" aria-label="Quà của bạn" tabindex="-1" autofocus><button type="button" class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div aria-live="polite"><p class="nho"></p><p class="to"></p></div></dialog>
 <dialog id="xem" aria-label="Ảnh trên cây" tabindex="-1" autofocus>
   <figure><div><img alt="" draggable="false"></div></figure><p class="sr-only" aria-live="polite"></p>
@@ -210,7 +236,7 @@ let tree3 = null;
   dlg.addEventListener('pointerup', up); dlg.addEventListener('pointercancel', up);
   // Bấm vào ảnh trên cây. Canvas nằm dưới lớp cuộn nên nghe ở document
   document.addEventListener('click', (e) => { if (cur >= 0 || dlg.open || e.target.closest?.('a, button, dialog')) return; const i = tree3?.pick(e.clientX, e.clientY) ?? -1; if (i >= 0) open(i); });
-  document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; if (document.querySelector('dialog[open]')) return; const on = tree3 && !e.target.closest?.('a, button'), i = on ? tree3.pick(e.clientX, e.clientY) : -1, g = COQUA && on && i < 0 ? tree3.gift(e.clientX, e.clientY) : -1; tree3?.hover(i, g); document.documentElement.style.cursor = i >= 0 || g >= 0 ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
+  document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; if (document.querySelector('dialog[open]')) return; const on = tree3 && !e.target.closest?.('a, button'), i = on ? tree3.pick(e.clientX, e.clientY) : -1, g = COQUA && on && i < 0 ? tree3.gift(e.clientX, e.clientY) : -1; tree3?.hover(i, g); document.documentElement.style.cursor = i >= 0 || g >= 0 || (on && !NEN && tree3.base(e.clientX, e.clientY)) ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
 
 /* ───────── 2c. BÓC QUÀ: mặc định ẩn, mở bằng ?qua ───────── */
 if (COQUA) { const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(sessionStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { sessionStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
@@ -222,24 +248,42 @@ if (COQUA) { const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 =
   $('#nut .q').onclick = (e) => { e.stopPropagation(); start(tree3?.nearGift() ?? -1); };
   document.addEventListener('click', (e) => { if (open || document.querySelector('dialog[open]') || e.target.closest?.('a, button, dialog') || !tree3 || tree3.pick(e.clientX, e.clientY) >= 0) return; start(tree3.gift(e.clientX, e.clientY)); }); }
 
-/* ───────── 2c'. GỌI ĐOÀN XE: bấm hoặc chạm vào đâu, ông già Noel bay qua đúng chỗ đó. Nhường cho ảnh, hộp quà và các nút. Nghe sau hai khối trên: bấm trúng hộp quà thì hộp thoại đã mở */
-document.addEventListener('click', (e) => { if (document.querySelector('dialog[open]') || e.target.closest?.('a, button, dialog') || !tree3 || tree3.pick(e.clientX, e.clientY) >= 0) return; tree3.steer(e.clientX, e.clientY); });
+/* ───────── 2c'. GỌI ĐOÀN XE: bấm hoặc chạm vào đâu, ông già Noel bay qua đúng chỗ đó. Nhường cho ảnh, hộp quà, gốc cây (mở cài đặt) và các nút. Nghe sau hai khối trên: bấm trúng hộp quà thì hộp thoại đã mở */
+document.addEventListener('click', (e) => { if (document.querySelector('dialog[open]') || e.target.closest?.('a, button, dialog') || !tree3 || tree3.pick(e.clientX, e.clientY) >= 0) return; if (!NEN && tree3.base(e.clientX, e.clientY)) return openSet(); tree3.steer(e.clientX, e.clientY); });
 // Phím cách: dừng / bay tiếp. Đang đứng ở nút hay trong hộp thoại thì phím cách giữ nghĩa cũ; cuộn trang vẫn còn chuột, mũi tên, Page Down
 addEventListener('keydown', (e) => { if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('a, button, dialog') || document.querySelector('dialog[open]') || !tree3?.halt()) return; e.preventDefault(); if (!e.repeat) tree3.halt(true); });
 
+let music = null, openSet = null;
 /* ───────── 2d. NHẠC NỀN: mặc định bật, mỗi lần mở trang một bài ngẫu nhiên khác bài lần trước. Trình duyệt thường chặn tới khi người xem bấm hoặc gõ phím (cuộn không tính), nên thử phát ngay, không được thì chờ cái bấm đầu tiên ───────── */
 { const luck = () => { let last = null; try { last = localStorage.getItem('noel-nhac'); } catch {} const L = Object.keys(NHAC).filter((k) => k !== last), k = L[Math.random() * L.length | 0]; try { localStorage.setItem('noel-nhac', k); } catch {} return k; };
-  let key = (qs.get('nhac') || luck()).toLowerCase().replace(/[^a-z0-9_-]/g, ''); const off = key === 'tat'; if (off || !key) key = 'jingle'; const btn = $('#nut .m'); let au = null, ramp = 0, asleep = false;
+  let key = (qs.get('nhac') || luck()).toLowerCase().replace(/[^a-z0-9_-]/g, ''); const off = key === 'tat'; if (off || !key) key = 'jingle'; const btn = $('#nut .m'); let au = null, ramp = 0, asleep = false, want = !off && (!NEN || qs.has('nhac')), vol = .6; try { vol = clamp(parseFloat(localStorage.getItem('noel-am') ?? .6), 0, 1) || 0; } catch {}
   const show = (on) => { btn.setAttribute('aria-pressed', on); btn.title = NHAC[key] ?? key; }; show(false);
   const stop = () => { clearInterval(ramp); au?.pause(); show(false); };
   const start = async () => {
     if (!au) { au = new Audio(`nhac/${key}.mp3`); au.loop = true; }
     au.volume = 0; try { await au.play(); } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError' && key !== 'jingle') { console.warn('Không có nhac/' + key + '.mp3, phát Jingle Bells'); key = 'jingle'; au = null; return start(); } return false; }
-    show(true); clearInterval(ramp); ramp = setInterval(() => { au.volume = Math.min(.6, au.volume + .03); if (au.volume >= .6) clearInterval(ramp); }, 100); return true; };
+    show(true); clearInterval(ramp); ramp = setInterval(() => { au.volume = Math.min(vol, au.volume + vol / 20); if (au.volume >= vol - 1e-3) clearInterval(ramp); }, 100); return true; };
   const GO = ['touchend', 'click', 'keydown'], disarm = () => GO.forEach((k) => removeEventListener(k, first, true)), first = (e) => { if (e.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) return; if (e.target.closest?.('#nut .m')) return; if (!au || au.paused) start().then((ok) => { if (ok) disarm(); }); };
-  btn.addEventListener('click', () => { disarm(); btn.getAttribute('aria-pressed') === 'true' ? stop() : start(); });
+  btn.addEventListener('click', () => { disarm(); want = btn.getAttribute('aria-pressed') !== 'true'; want ? start() : stop(); });
+  music = { get key() { return want ? key : 'tat'; }, get vol() { return vol; }, set(k) { disarm(); want = k !== 'tat'; if (!want) return stop(); if (k !== key) { clearInterval(ramp); au?.pause(); au = null; key = k; } start(); },
+    loud(v) { vol = v; try { localStorage.setItem('noel-am', v); } catch {} clearInterval(ramp); if (au) au.volume = v; }, fixed: (() => { const a = new Audio(); a.volume = .5; return a.volume !== .5; })() };      // fixed: iPhone chỉ chỉnh tiếng bằng nút cứng
   if (!off && (!NEN || qs.has('nhac'))) { GO.forEach((k) => addEventListener(k, first, true)); queueMicrotask(() => ready.then(() => { if (!au) start().then((ok) => { if (ok) disarm(); }); })); }      // tải nhạc sau khi cảnh đã xong để không tranh mạng với three; chạm sớm hơn thì tải ngay
   document.addEventListener('visibilitychange', () => { if (!au) return; if (document.hidden) { asleep = !au.paused; au.pause(); } else if (asleep) { asleep = false; au.play().catch(() => show(false)); } }); }
+
+/* ───────── 2e. CÀI ĐẶT: bấm vào gốc cây. Link chính là chỗ nhớ: đổi gì thì tham số trên link đổi theo, sao chép link là gửi được đúng bản đang xem.
+   Nhạc, xe, tuyết đổi ngay; ảnh và bóc quà phải dựng lại cảnh nên chờ bấm Áp dụng rồi mới tải lại trang */
+{ const dlg = $('#cai'), el = (n) => dlg.querySelector(`[name=${n}]`), ok = dlg.querySelector('.ok'), copy = dlg.querySelector('.l'), now = new URLSearchParams(location.search), had = { anh: COANH, qua: COQUA }; let said = 0;
+  dlg.querySelector('h2').append(' ', document.querySelector('h1.title .hol').cloneNode(true)); el('nhac').innerHTML = Object.entries(NHAC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '<option value="tat">Tắt nhạc</option>'; if (music.fixed) dlg.querySelector('.am').hidden = true;
+  const link = () => { const q = now.toString().replace(/=(?=&|$)/g, ''); return location.origin + location.pathname + (q ? '?' + q : '') + location.hash; }, keep = () => history.replaceState(null, '', link()), dirty = () => el('anh').checked !== had.anh || el('qua').checked !== had.qua, face = () => { ok.textContent = dirty() ? 'Áp dụng' : 'Xong'; };
+  const close = () => { dlg.classList.remove('mo'); setTimeout(() => dlg.close(), reduce ? 0 : 280); };
+  const open = () => { if (document.querySelector('dialog[open]')) return; const k = music.key; if (![...el('nhac').options].some((o) => o.value === k)) el('nhac').add(new Option(k, k), 0); el('nhac').value = k; el('am').value = Math.round(music.vol * 100); dlg.querySelector('.xe').hidden = !tree3?.halt(); el('xe').checked = !tree3?.halted; el('tuyet').checked = now.get('tuyet') !== 'tat'; el('anh').checked = had.anh; el('qua').checked = had.qua; face(); dlg.showModal(); dlg.focus(); requestAnimationFrame(() => dlg.classList.add('mo')); };
+  el('nhac').onchange = () => { music.set(el('nhac').value); now.set('nhac', el('nhac').value); keep(); }; el('am').oninput = () => music.loud(el('am').value / 100); el('xe').onchange = () => tree3?.halt(true);
+  el('tuyet').onchange = () => { el('tuyet').checked ? now.delete('tuyet') : now.set('tuyet', 'tat'); keep(); tree3?.snow(el('tuyet').checked); }; el('anh').onchange = el('qua').onchange = face;
+  const put = () => { for (const n of ['anh', 'qua']) el(n).checked === had[n] || (el(n).checked ? now.set(n, '') : now.delete(n)); };
+  ok.onclick = () => { if (!dirty()) return close(); put(); try { sessionStorage.setItem('noel-y', scrollY / (maxY() || 1)); } catch {} location.replace(link().replace(/#.*/, '')); };
+  copy.onclick = async () => { const was = now.toString(); put(); const url = link(); for (const k of [...now.keys()]) now.delete(k); new URLSearchParams(was).forEach((v, k) => now.set(k, v)); try { await navigator.clipboard.writeText(url); copy.textContent = 'Đã sao chép'; } catch { prompt('Link của bạn', url); } clearTimeout(said); said = setTimeout(() => { copy.textContent = 'Sao chép link'; }, 1800); };
+  dlg.querySelector('.x').onclick = close; dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); dlg.addEventListener('click', (e) => { if (e.target !== dlg) return; const b = dlg.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close(); });
+  dlg.addEventListener('wheel', (e) => { if (dlg.scrollHeight <= dlg.clientHeight) e.preventDefault(); }, { passive: false }); $('#nut .s').onclick = open; openSet = open; }
 
 let draw = null, onDemand = null, stats = () => null, ready;
 const noGL = (e) => { console.warn('Không có WebGL, dùng poster:', e.message); document.body.classList.add('nogl'); };
@@ -977,6 +1021,9 @@ async function build() {
     rect(i) { if (!pics[i]) return null; const r = shot(pics[i]); return inView(r) ? r : null; },
     best() { let b = 0, s = -1; pics.forEach((q) => { const r = shot(q), v = inView(r) ? r.h * r.cos : 0; if (v > s) { s = v; b = q.i; } }); return b; },
     hover(i, g = -1) { if (i === hovI && g === hovG) return; hovI = i; hovG = g; if (i >= 0) U.hov.value.x = i; if (g >= 0) U.hvg.value.x = g; if (reduce || lazy) { U.hov.value.y = i >= 0 ? 1 : 0; U.hvg.value.y = g >= 0 ? 1 : 0; draw(); } },
+    base(x, y) { ray.setFromCamera(ndc.set(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), camera); const o = ray.ray.origin, d = ray.ray.direction;      // gốc cây: thân, đống hộp quà và khoảnh tuyết ngay dưới tán; bị tán che thì không tính
+      for (let t = 1; t < 40; t += .15) { const px = o.x + d.x * t, py = o.y + d.y * t, r = Math.hypot(px, o.z + d.z * t); if (py < -.3) return false; if (py < 1.65 && r < 3.6 || py < 1.1 && r < 4.3) return true; if (py >= 1.65 && r < env(py) - .25) return false; } return false; },
+    get halted() { return !!xe?.halt; }, snow(on) { snowOn = on ? 1 : 0; if (reduce || lazy) draw(); },
     halt(turn) { if (!xe || reduce || lazy) return false; if (turn) xe.halt = !xe.halt; return true; },
     steer(x, y) {                                          // gọi đoàn xe tới điểm (x, y) trên màn; tia không chạm chỗ nào bay được (sát mặt mây, giữa tán) thì lấy điểm gần nhất
       if (!xe || reduce || lazy || zNow(performance.now()).a > .01) return; const w = canvas.clientWidth, h = canvas.clientHeight, st = h * .05;
@@ -1021,14 +1068,14 @@ async function build() {
     paint(moods[i], moods[i + 1], f, sunEl(x) ?? lerp(keys[i].el, keys[i + 1].el, f), lerp(keys[i].az, keys[i + 1].az, f), x, 1, time);
     if (!reduce) { h1.style.opacity = 1 - smoothstep(x, .05, .3); endT.style.opacity = smoothstep(x, 3.8, 4); }
   }
-  let dtNow = 1 / 60, snowK = 1;                                             // hình nền: tuyết từ lúc lên đèn tới nửa đêm
+  let dtNow = 1 / 60, snowK = 1, snowOn = qs.get('tuyet') === 'tat' ? 0 : 1;                                             // hình nền: tuyết từ lúc lên đèn tới nửa đêm
   function paint(a, b, f, elD, azD, X, glow, time) {        // máy đã đặt; X: khoá vòng đèn và sao
     const za = zoomCam(); U.hov.value.y = damp(U.hov.value.y, hovI >= 0 ? 1 : 0, 10, dtNow); U.hvg.value.y = damp(U.hvg.value.y, hovG >= 0 ? 1 : 0, 10, dtNow); gifts.update(performance.now(), time);
     const L = (k) => lerp(a[k], b[k], f), el = degToRad(elD), az = degToRad(azD), late = clamp(X - 3, 0, 1);
     for (const k of COL) U[uName[k] || k].value.lerpColors(a[k], b[k], f);
     U.dir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     for (const k of ['haze', 'sunI', 'hemi', 'glint', 'grad']) U[k].value = L(k); U.sunI.value *= glow; U.glint.value *= glow; U.glow.value = glow;
-    U.star.value = X < 3 ? .8 * smoothstep(X, 2.96, 3) : lerp(.8, 1, late); U.starS.value = lerp(1.4, 2.4, late); U.X.value = X; U.t.value = time % 5000; U.snow.value = snowAt(X) * snowK;      // vòng 5000 s: nhiễu trôi trọn ô, mọi sin trọn chu kỳ, float không mất chính xác sau nhiều ngày
+    U.star.value = X < 3 ? .8 * smoothstep(X, 2.96, 3) : lerp(.8, 1, late); U.starS.value = lerp(1.4, 2.4, late); U.X.value = X; U.t.value = time % 5000; U.snow.value = snowAt(X) * snowK * snowOn;      // vòng 5000 s: nhiễu trôi trọn ô, mọi sin trọn chu kỳ, float không mất chính xác sau nhiều ngày
     starM.rotation.y = Math.atan2(camera.position.x, camera.position.z) * .85;                                            // sao xoay theo máy, không bao giờ thấy cạnh mỏng
     tree.rotation.z = Math.sin(time * .8997521) * .0026;
     if (snowM) { snowM.visible = U.snow.value > .001; camera.getWorldDirection(U.eye.value).multiplyScalar(15).add(camera.position); }
@@ -1100,7 +1147,7 @@ async function build() {
   setTimeout(gifts.load, 1500);                              // sau màn tải và lượt nhạc đầu
   if (!reduce) { if (!lazy) renderer.setAnimationLoop(loop); document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden || lazy ? null : loop)); }
 }
-document.fonts.ready.then(() => { measure(); onScroll(); });
+document.fonts.ready.then(() => { measure(); try { const y = sessionStorage.getItem('noel-y'); if (y !== null) { sessionStorage.removeItem('noel-y'); scrollTo({ top: y * maxY(), behavior: 'instant' }); } } catch {} onScroll(); });
 
 window.__scrolly = {
   ready: Promise.all([ready, document.fonts.ready]), loaded: () => ready,

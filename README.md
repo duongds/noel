@@ -27,6 +27,12 @@ Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/
 - `?nen&nhanh`: trọn một ngày trong 60 giây
 - `?xe=7`: cố định đường bay theo số đã chọn, để xem lại đúng một đường
 
+## Cài đặt
+
+Bấm vào gốc cây (đống hộp quà, khoảnh tuyết quanh thân) để mở hộp cài đặt: chọn bài nhạc, âm lượng, dừng/bay đoàn xe, tuyết, ảnh trên cây, bóc quà. Đổi gì thì link đổi theo, nên bấm "Sao chép link" là gửi được đúng bản đang xem. Dùng bàn phím: nhấn Tab tới nút Cài đặt ở góc phải. `?tuyet=tat` để tắt tuyết ngay từ đầu.
+
+Đang bật `?qua` thì bấm vào hộp quà là bóc quà; bấm vào khoảnh tuyết quanh hộp để mở cài đặt.
+
 ## Đoàn xe tuần lộc
 
 - Bấm (hoặc chạm) vào đâu trên màn hình, ông già Noel bay qua đúng chỗ đó rồi bay tiếp tự do. Đốm sao vàng đánh dấu chỗ vừa bấm. Bấm sát mặt mây thì xe bay qua chỗ gần nhất phía trên.
