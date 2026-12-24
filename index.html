@@ -10,7 +10,7 @@
 <meta name="description" content="Một cây thông Noel đứng giữa biển mây, từ sáng sớm tới lúc mặt trời lặn thì đèn cây bật sáng.">
 <link rel="icon" href="data:,">
 <script>/* Chế độ hình nền: ?nen (&nhe siêu nhẹ, &gio=17.5 cố định giờ, &nhanh một ngày trong 60 giây) */
-  (() => { const q = new URLSearchParams(location.search), c = document.documentElement.classList; if (q.has('nen')) c.add('nen'); if (q.has('anh')) c.add('anh'); if (!c.contains('nen')) return; const d = new Date(), h = q.has('gio') ? parseFloat(q.get('gio')) : d.getHours() + d.getMinutes() / 60; if (h >= 17.4 || h < 6) c.add('toi'); })();</script>
+  (() => { const q = new URLSearchParams(location.search), c = document.documentElement.classList; if (q.has('nen')) c.add('nen'); if (q.has('anh')) c.add('anh'); if (q.has('qua')) c.add('qua'); if (!c.contains('nen')) return; const d = new Date(), h = q.has('gio') ? parseFloat(q.get('gio')) : d.getHours() + d.getMinutes() / 60; if (h >= 17.4 || h < 6) c.add('toi'); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
@@ -60,7 +60,7 @@
   #xem img { display:block; width:auto; height:auto; max-width:calc(100vw - 2.5rem); max-height:calc(100svh - 7rem); user-select:none; -webkit-user-drag:none; transform-origin:0 0; }
   #xem button { position:absolute; background:rgb(18 14 40 / .5); opacity:0; transition:opacity .4s; } #xem.mo button { opacity:1; } #xem .x { top:max(.9rem, env(safe-area-inset-top)); right:.9rem; } #xem .p, #xem .n { top:50%; translate:0 -50%; } #xem .p { left:.9rem; } #xem .n { right:.9rem; }
   main, nav, #nut { transition:opacity .4s; } .xem :is(main, nav, #nut) { opacity:0; }
-  .nen #nut, html:not(.anh) #nut .a { display:none; }
+  .nen #nut, html:not(.anh) #nut .a, html:not(.qua) #nut .q { display:none; }
   /* Bóc quà: món quà là vật thể 3D trong canvas, hộp thoại chỉ giữ chữ và chặn cuộn */
   #qua { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; outline:none; color:#fff6e3; touch-action:none; overscroll-behavior:contain; background:linear-gradient(transparent 58%, rgb(18 14 40 / .72)); opacity:0; transition:opacity .5s; } #qua::backdrop { background:none; } #qua.mo { opacity:1; }
   #qua div { position:absolute; left:0; right:0; bottom:max(7svh, 2.5rem); padding:0 1rem; text-align:center; opacity:0; translate:0 14px; transition:opacity .5s, translate .5s; } #qua.ra div { opacity:1; translate:0 0; } #qua p { margin:0; font-variant-numeric:lining-nums; } #qua .nho { font-size:1.25rem; opacity:.85; } #qua .to { font-size:clamp(2.2rem, 6vw, 4rem); line-height:1.1; text-wrap:balance; }
@@ -72,7 +72,7 @@
   }
   /* ───── Cảm ứng ───── */
   html { -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; } button, nav a { touch-action:manipulation; user-select:none; -webkit-user-select:none; }
-  @media (hover:none) { main, .nen body { cursor:pointer; } }      /* Safari iOS chỉ sinh click cho phần tử có con trỏ tay: thiếu dòng này thì chạm vào hộp quà không ăn, nhạc cũng không bật */
+  @media (hover:none) { main, .nen body { cursor:pointer; } }      /* Safari iOS chỉ sinh click cho phần tử có con trỏ tay: thiếu dòng này thì chạm để gọi đoàn xe hay bóc quà không ăn, nhạc cũng không bật */
   #nut button { transition:background .6s, scale .15s; } #nut button:active, #xem button:active { scale:.9; }
   #qua .x { position:absolute; top:max(.9rem, env(safe-area-inset-top)); right:max(.9rem, env(safe-area-inset-right)); width:44px; height:44px; padding:10px; border:0; border-radius:50%; background:rgb(18 14 40 / .5); color:inherit; cursor:pointer; } #qua .x svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; } #qua .x:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
   .keo { display:none; }
@@ -141,14 +141,14 @@ const ANH = [
 ];
 /* Nhạc nền: file trong nhac/, chọn bằng ?nhac=<tên file>, ?nhac=tat để tắt. Các bản có sẵn là bản thu thuộc phạm vi công cộng. Thả thêm nhac/<tên>.mp3 là gọi được ngay */
 const NHAC = { jingle:'Jingle Bells', demthanh:'Đêm Thánh Vô Cùng', merry:'We Wish You a Merry Christmas', joy:'Joy to the World', holy:'O Holy Night', deck:'Deck the Halls' };
-/* Quà trong hộp: ba lần đầu lần lượt ra món 0, 1, 2; từ lần thứ tư ngẫu nhiên cả bốn món. Số lần đếm theo phiên của tab: đóng tab mở lại, hoặc ?qua=lai, là đếm lại từ đầu */
+/* Quà trong hộp, chỉ khi có ?qua: ba lần đầu lần lượt ra món 0, 1, 2; từ lần thứ tư ngẫu nhiên cả bốn món. Số lần đếm theo phiên của tab: đóng tab mở lại, hoặc ?qua=lai, là đếm lại từ đầu */
 const QUA = [{ s:'Tiền mặt', n:'100.000 ₫' }, { s:'Bạn bóc được', n:'iPhone 18' }, { s:'Bạn bóc được', n:'iPad' }, { s:'Bạn bóc được', n:'Tour du lịch Sa Pa' }];
 document.querySelector('p.title').innerHTML = document.querySelector('h1.title').innerHTML;      // chữ cuối trang dùng chung hình trang trí
 const $ = (s) => document.querySelector(s), sections = [...document.querySelectorAll('.ch')];
 const NEN = document.documentElement.classList.contains('nen'), qs = new URLSearchParams(location.search), NHE = NEN && qs.has('nhe');      // NHE: ~10 khung/giây, DPR 1, không hậu kỳ
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, portrait = matchMedia('(max-width: 767px) and (max-aspect-ratio: 1/1)'), PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 // Toán nhỏ tự viết: nhạc trưởng cuộn phải chạy trước khi three về tới
-const COANH = qs.has('anh');
+const COANH = qs.has('anh'), COQUA = qs.has('qua');      // ảnh trên cây và bóc quà: mặc định tắt, thêm tham số mới có
 if (COANH) Object.assign(CH[2], { p:[4.85,4.75,6.7], t:[1.38,4.2,1.9], fov:35, m:{ p:[5.35,4.8,8.75], t:[1.5,4.35,2.15], fov:47 } });      // có ảnh: cảnh zoom hướng vào cụm ảnh thay vì quả bóng đỏ
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, degToRad = (d) => d * Math.PI / 180, damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
 const smoothstep = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, smootherstep = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
@@ -210,10 +210,10 @@ let tree3 = null;
   dlg.addEventListener('pointerup', up); dlg.addEventListener('pointercancel', up);
   // Bấm vào ảnh trên cây. Canvas nằm dưới lớp cuộn nên nghe ở document
   document.addEventListener('click', (e) => { if (cur >= 0 || dlg.open || e.target.closest?.('a, button, dialog')) return; const i = tree3?.pick(e.clientX, e.clientY) ?? -1; if (i >= 0) open(i); });
-  document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; if (document.querySelector('dialog[open]')) return; const on = tree3 && !e.target.closest?.('a, button'), i = on ? tree3.pick(e.clientX, e.clientY) : -1, g = on && i < 0 ? tree3.gift(e.clientX, e.clientY) : -1; tree3?.hover(i, g); document.documentElement.style.cursor = i >= 0 || g >= 0 ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
+  document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || cur >= 0) return; if (document.querySelector('dialog[open]')) return; const on = tree3 && !e.target.closest?.('a, button'), i = on ? tree3.pick(e.clientX, e.clientY) : -1, g = COQUA && on && i < 0 ? tree3.gift(e.clientX, e.clientY) : -1; tree3?.hover(i, g); document.documentElement.style.cursor = i >= 0 || g >= 0 ? 'pointer' : ''; if (i >= 0) warm(i); }, { passive: true }); }
 
-/* ───────── 2c. BÓC QUÀ ───────── */
-{ const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(sessionStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { sessionStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
+/* ───────── 2c. BÓC QUÀ: mặc định ẩn, mở bằng ?qua ───────── */
+if (COQUA) { const dlg = $('#qua'), KEY = 'noel-qua'; let open = false, ready2 = false, mem = 0, wait = 0; const get = () => { try { return parseInt(sessionStorage.getItem(KEY)) || 0; } catch { return mem; } }, set = (v) => { mem = v; try { sessionStorage.setItem(KEY, v); } catch {} }; if (qs.get('qua') === 'lai') set(0);
   const start = (i) => { if (open || i < 0 || !tree3 || $('#xem').open) return; const n = get(), k = n < 3 ? n : Math.random() * QUA.length | 0; set(n + 1); open = true; ready2 = false; dlg.querySelector('.nho').textContent = dlg.querySelector('.to').textContent = ''; dlg.showModal(); dlg.focus(); document.body.classList.add('xem'); requestAnimationFrame(() => dlg.classList.add('mo'));
     const ms = tree3.unbox(i, k); wait = setTimeout(() => { dlg.querySelector('.nho').textContent = QUA[k].s; dlg.querySelector('.to').textContent = QUA[k].n; dlg.classList.add('ra'); ready2 = true; }, ms); };
   const close = () => { if (!open) return; clearTimeout(wait); open = false; tree3.rebox(); dlg.classList.remove('mo', 'ra'); document.body.classList.remove('xem'); setTimeout(() => { if (!open) dlg.close(); }, reduce ? 0 : 420); };
@@ -221,6 +221,11 @@ let tree3 = null;
   dlg.addEventListener('keydown', (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (ready2 && (e.key === ' ' || e.key === 'Enter')) close(); } });
   $('#nut .q').onclick = (e) => { e.stopPropagation(); start(tree3?.nearGift() ?? -1); };
   document.addEventListener('click', (e) => { if (open || document.querySelector('dialog[open]') || e.target.closest?.('a, button, dialog') || !tree3 || tree3.pick(e.clientX, e.clientY) >= 0) return; start(tree3.gift(e.clientX, e.clientY)); }); }
+
+/* ───────── 2c'. GỌI ĐOÀN XE: bấm hoặc chạm vào đâu, ông già Noel bay qua đúng chỗ đó. Nhường cho ảnh, hộp quà và các nút. Nghe sau hai khối trên: bấm trúng hộp quà thì hộp thoại đã mở */
+document.addEventListener('click', (e) => { if (document.querySelector('dialog[open]') || e.target.closest?.('a, button, dialog') || !tree3 || tree3.pick(e.clientX, e.clientY) >= 0) return; tree3.steer(e.clientX, e.clientY); });
+// Phím cách: dừng / bay tiếp. Đang đứng ở nút hay trong hộp thoại thì phím cách giữ nghĩa cũ; cuộn trang vẫn còn chuột, mũi tên, Page Down
+addEventListener('keydown', (e) => { if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('a, button, dialog') || document.querySelector('dialog[open]') || !tree3?.halt()) return; e.preventDefault(); if (!e.repeat) tree3.halt(true); });
 
 /* ───────── 2d. NHẠC NỀN: mặc định bật, mỗi lần mở trang một bài ngẫu nhiên khác bài lần trước. Trình duyệt thường chặn tới khi người xem bấm hoặc gõ phím (cuộn không tính), nên thử phát ngay, không được thì chờ cái bấm đầu tiên ───────── */
 { const luck = () => { let last = null; try { last = localStorage.getItem('noel-nhac'); } catch {} const L = Object.keys(NHAC).filter((k) => k !== last), k = L[Math.random() * L.length | 0]; try { localStorage.setItem('noel-nhac', k); } catch {} return k; };
@@ -728,22 +733,22 @@ async function build() {
     sl.add(nets(blob(.1, 0, ell(-.355, .47, 0, .175, .26, .215), ell(-.35, .64, .01, .165, .2, .19), ell(-.4, .6, .12, .09, .12, .1), ell(-.3, .5, -.13, .1, .14, .09)), [-.66, .08, -.32], [-.08, .94, .32], .066), (x, y, z) => mixC(lin('#c9965a'), lin('#8a5a34'), .5 + .5 * Math.sin(z * 34 + x * 9 + Math.sin(y * 13)) * smoothstep(y, .5, .8)), 0, null, (x, y) => .5 + .5 * smoothstep(y, .3, .7));
     sl.add(ring([-.345, .8, .01], [.12, 1, 0], .125, .14, .026, 14, 5), '#9a6a3a');
     for (const [c, s, y, z, a, b] of [[[-.41, .875, .075], [.15, .16, .15], .5, .22, KEM, SON], [[-.3, .87, .09], [.1, .15, .1], -.3, -.25, '#b9789a', KEM], [[-.34, .88, -.07], [.15, .2, .14], .2, -.12, '#2f6a4a', GOLD]]) { sl.add(box(c, s, y, z), a); sl.add(box(c, [s[0] * 1.03, s[1] * 1.03, s[2] * .24], y, z), b, b === GOLD ? 1 : 0); sl.add(box(c, [s[0] * .24, s[1] * 1.03, s[2] * 1.03], y, z), b, b === GOLD ? 1 : 0); }
-    // Ông già Noel: ngồi trước túi, tay trái nắm cương, tay phải vẫy phía trước (thấp hơn cằm, để không góc máy nào che mặt)
-    { const o = .07, wave = (x, y, z) => [5, smoothstep(z, .15, .27), 0, 0], S = (f, lo, hi, c, col, jo, ao) => sl.add(nets(f, lo, hi, c), col, 0, jo, ao);
+    // Ông già Noel: ngồi trước túi, tay trái nắm cương, tay phải để phía trước (thấp hơn cằm, không che mặt); xe dừng mà người xem không ở sau lưng thì ngoảnh lại, giơ tay vẫy
+    { const o = .07, wave = (x, y, z) => [5, smoothstep(z, .15, .27), smoothstep(z, .29, .37), 0], head = (x, y) => [6, smoothstep(y, .52, .72), 0, 0], S = (f, lo, hi, c, col, jo, ao) => sl.add(nets(f, lo, hi, c), col, 0, jo, ao);
       S(blob(.07, 0, ell(o, .42, 0, .2, .22, .205), ell(o - .01, .58, 0, .155, .15, .17), cap(o + .02, .3, .1, .1, o + .28, .3, .1, .08), cap(o + .02, .3, -.1, .1, o + .28, .3, -.1, .08), cap(o - .01, .63, -.13, .075, o + .14, .5, -.235, .062), cap(o + .14, .5, -.235, .062, o + .31, .56, -.13, .05), cap(o, .63, .13, .078, o + .18, .55, .3, .064), cap(o + .18, .55, .3, .064, o + .39, .66, .42, .052)), [-.2, .14, -.36], [.58, 1., .54], .054, '#c42a20', wave, (x, y) => .55 + .45 * smoothstep(y, .3, .55));
       sl.add(ring([o + .4, .666, .426], [1, .52, .55], .052, .052, .028, 9, 5), KEM, 0, wave); sl.add(ball(o + .462, .712, .462, [.05, .062, .05], 7, 6), '#24523b', 0, wave); sl.add(ball(o + .455, .745, .43, [.024, .032, .024], 5, 4), '#24523b', 0, wave);
       sl.add(ring([o + .315, .562, -.128], [1, .2, 0], .046, .046, .025, 9, 5), KEM); sl.add(ball(o + .375, .575, -.12, [.055, .045, .045], 7, 6), '#24523b');
       sl.add(ring([o, .44, 0], [0, 1, 0], .2, .205, .02, 16, 4, 1.6), '#1c1413'); sl.add(box([o + .212, .44, 0], [.02, .07, .085], 0, 0), GOLD, 1);
-      sl.add(ball(o + .035, .815, 0, [.118, .125, .115], 10, 8), '#f0b797'); sl.add(ball(o + .165, .82, 0, .03, 6, 5), '#e58b72'); for (const z of [-.046, .046]) { sl.add(ball(o + .142, .853, z, .0155, 6, 4), '#160d0c', .1); sl.add(ball(o + .137, .888, z * 1.15, [.018, .013, .032], 6, 4), KEM); sl.add(ball(o + .108, .81, z * 1.5, [.028, .026, .026], 6, 4), '#ea9a7c'); }
-      S(blob(.035, 1, ell(o + .07, .7, 0, .1, .125, .11), cap(o + .1, .66, 0, .075, o + .13, .52, 0, .028), ell(o + .03, .77, .095, .06, .085, .036), ell(o - .045, .78, .0, .085, .1, .118), cap(o + .155, .787, .012, .026, o + .13, .762, .088, .014), ell(o + .1, .63, .06, .05, .07, .04)), [-.1, .44, -.18], [.28, .94, .18], .037, KEM, null, (x, y, z, a, b) => .72 + .28 * smoothstep(b, -.8, .4));
-      sl.add(tube([[o + .02, .9, 0], [o - .005, .99, 0], [o - .05, 1.09, .01], [o - .13, 1.16, .03], [o - .22, 1.14, .06], [o - .27, 1.06, .08]], key(.124, .108, .08, .056, .04, .03), 9, 9), '#c42a20'); sl.add(ring([o + .022, .912, 0], [-.22, 1, 0], .113, .115, .035, 14, 5), KEM); sl.add(ball(o - .285, 1.02, .085, .052, 8, 6), KEM); }
+      sl.add(ball(o + .035, .815, 0, [.118, .125, .115], 10, 8), '#f0b797', 0, head); sl.add(ball(o + .165, .82, 0, .03, 6, 5), '#e58b72', 0, head); for (const z of [-.046, .046]) { sl.add(ball(o + .142, .853, z, .0155, 6, 4), '#160d0c', .1, head); sl.add(ball(o + .137, .888, z * 1.15, [.018, .013, .032], 6, 4), KEM, 0, head); sl.add(ball(o + .108, .81, z * 1.5, [.028, .026, .026], 6, 4), '#ea9a7c', 0, head); }
+      S(blob(.035, 1, ell(o + .07, .7, 0, .1, .125, .11), cap(o + .1, .66, 0, .075, o + .13, .52, 0, .028), ell(o + .03, .77, .095, .06, .085, .036), ell(o - .045, .78, .0, .085, .1, .118), cap(o + .155, .787, .012, .026, o + .13, .762, .088, .014), ell(o + .1, .63, .06, .05, .07, .04)), [-.1, .44, -.18], [.28, .94, .18], .037, KEM, head, (x, y, z, a, b) => .72 + .28 * smoothstep(b, -.8, .4));
+      sl.add(tube([[o + .02, .9, 0], [o - .005, .99, 0], [o - .05, 1.09, .01], [o - .13, 1.16, .03], [o - .22, 1.14, .06], [o - .27, 1.06, .08]], key(.124, .108, .08, .056, .04, .03), 9, 9), '#c42a20', 0, head); sl.add(ring([o + .022, .912, 0], [-.22, 1, 0], .113, .115, .035, 14, 5), KEM, 0, head); sl.add(ball(o - .285, 1.02, .085, .052, 8, 6), KEM, 0, head); }
     // Dây cương: hai đường từ tay ông già qua vòng cổ từng hàng; mỗi đốt nối hai ma trận nên không bao giờ hở
     { const seg = 7, sd = 3; for (const s of [-1, 1]) for (const [a, b, A, B, sag] of [[0, 1, [.46, .585, -.11 + s * .02], [.27, .16, s * .37], .1], [1, 2, [.27, .16, s * .37], [.27, .16, s * .37], .07], [2, 3, [.27, .16, s * .37], [.27, .14, s * .125], .07], [0, 1, [.7, .2, s * .2], [.03, .06, s * .115], .03]]) { const p = [], q = [], n = [], ix = [], J = [];
         for (let i = 0; i <= seg; i++) for (let j = 0; j < sd; j++) { const t = j / sd * 6.28319, c = Math.cos(t), e = Math.sin(t); p.push(A[0], A[1] + c * .008, A[2] + e * .008); q.push([B[0], B[1] + c * .008, B[2] + e * .008]); n.push(0, c, e); J.push([10 + a, b, i / seg, sag]); if (i < seg) { const u = i * sd + j, v = i * sd + (j + 1) % sd; ix.push(u, v, u + sd, v, v + sd, u + sd); } }
         sl.add({ p, n, ix }, GOLD, 1, (x, y, z, i) => J[i], null, (x, y, z, i) => q[i]); } }
 
-    U.rig = uv([0, 1, 2, 3].map(() => new THREE.Matrix4())); U.gait = uv(0);
-    const HEAD = 'attribute vec3 cl,pB; attribute vec4 jo; attribute vec2 mt; uniform mat4 rig[4]; uniform float gait; varying vec3 w,n,k; varying vec4 m; void rot(inout vec2 p, float a){ float c = cos(a), s = sin(a); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c); }';
+    U.rig = uv([0, 1, 2, 3].map(() => new THREE.Matrix4())); U.gait = uv(0); U.nghi = uv(0); U.vay = uv(V());                  // nghi: 0 bay → 1 dừng; vay = (giơ tay, pha vẫy, góc ngoảnh đầu)
+    const HEAD = 'attribute vec3 cl,pB; attribute vec4 jo; attribute vec2 mt; uniform mat4 rig[4]; uniform float gait,nghi,t; uniform vec3 vay; varying vec3 w,n,k; varying vec4 m; void rot(inout vec2 p, float a){ float c = cos(a), s = sin(a); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c); }';
     const TOY = `varying vec3 w,n,k; varying vec4 m;                                 // m = (kim loại, độ hở, tự sáng, khoảng cách tới mép thành xe)
       void main(){ vec3 v = normalize(cameraPosition-w), N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 T = k; float metal = m.x, ao = m.y, up = N.y*.5+.5;
         if (m.w > 0.) { float e = abs(m.w-.05), f = fwidth(m.w); float g = smoothstep(.007+f, .007, e); T = mix(T, vec3(.69,.37,.053), g); metal = g; }
@@ -760,64 +765,106 @@ async function build() {
     const dg = new THREE.InstancedBufferGeometry(); deer.geo(dg); const herd = [[1, .25, 0], [1, -.25, .37], [2, .25, .62], [2, -.25, .21], [3, 0, .8]];
     dg.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(herd.flatMap(([s, z, p]) => [s, z, p, s === 3 ? 1 : 0])), 4)); dg.instanceCount = 5;
     const grp = new THREE.Group(); scene.add(grp);
-    mesh(dg, shader(HEAD + `attribute vec4 aI; void main(){ vec3 p = position, N = normal; float a = 6.2831853*(gait+aI.z), id = jo.x; k = cl; m = vec4(mt, 0., 0.);
+    mesh(dg, shader(HEAD + `attribute vec4 aI;
+        vec2 ngo(float s){ float c = fract(t*.07+s*2.3); return vec2(.05*sin(t*1.1+s*9.)-.62*smoothstep(.55, .63, c)*smoothstep(.86, .78, c)*(1.+.12*sin(t*6.)), .55*sin(t*.37+s*17.)*smoothstep(.55, .47, c)*smoothstep(.0, .08, c)); }      // dừng: ngó quanh, lâu lâu cúi đầu gặm mây (cúi, quay)
+        void main(){ vec3 p = position, N = normal; float a = 6.2831853*(gait+aI.z), id = jo.x; k = cl; m = vec4(mt, 0., 0.);
         if (id > .5 && id < 4.5) { bool f = id < 2.5; float s = a+(f ? 0. : 3.5)+(mod(id, 2.) < .5 ? 2.5 : 0.), up = max(cos(s), 0.); vec2 h = f ? vec2(.2,-.05) : vec2(-.26,-.05), e = f ? vec2(.2,-.29) : vec2(-.325,-.33);
-          float A = f ? .42+.62*sin(s) : -.30+.55*sin(s), B = f ? -.30-1.15*up : .12+.55*up; p.xy -= e; rot(p.xy, B*jo.z); p.xy += e-h; rot(p.xy, A); p.xy += h; rot(N.xy, B*jo.z+A); }
-        else { if (id > 8.5 && aI.w > .5) { p = vec3(.665,.31,0.)+(p-vec3(.655,.305,0.))*1.45; m.z = 1.; } float b = jo.y*(.07*sin(a*1.+1.)-.03); p.xy -= vec2(.26,.08); rot(p.xy, b); p.xy += vec2(.26,.08); rot(N.xy, b); }
-        rot(p.xy, .06*sin(a+.6)); p.z += aI.y; p.y += .022*sin(a+2.); mat4 R = rig[int(aI.x+.5)]; w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`, TOY, { side: THREE.DoubleSide }), 0, grp);
+          float A = f ? .42+.62*sin(s) : -.30+.55*sin(s), B = f ? -.30-1.15*up : .12+.55*up; p.xy -= e; float g = aI.z*6.2831853+(f ? 0. : 2.)+mod(id, 2.)*3.1415927, c = fract(t*.11+aI.z*3.7+mod(id, 2.)*.5), paw = f ? smoothstep(0., .04, c)*smoothstep(.30, .24, c) : 0.;      // dừng: chân buông, đung đưa nhẹ, thỉnh thoảng một chân trước cào
+          A = mix(A, .05*sin(t*1.3+g)+paw*(.42+.30*sin(t*7.5)), nghi); B = mix(B, .06*sin(t*1.7+g)-paw*(.95+.45*sin(t*7.5+1.2)), nghi);
+          rot(p.xy, B*jo.z); p.xy += e-h; rot(p.xy, A); p.xy += h; rot(N.xy, B*jo.z+A); }
+        else { if (id > 8.5 && aI.w > .5) { p = vec3(.665,.31,0.)+(p-vec3(.655,.305,0.))*1.45; m.z = 1.; } vec2 q = ngo(aI.z)*jo.y; float b = mix(jo.y*(.07*sin(a*1.+1.)-.03), q.x, nghi), y = q.y*nghi; p.xy -= vec2(.26,.08); rot(p.xz, y); rot(p.xy, b); p.xy += vec2(.26,.08); rot(N.xz, y); rot(N.xy, b); }
+        rot(p.xy, .06*sin(a+.6)*(1.-nghi)); p.z += aI.y; p.y += mix(.022*sin(a+2.), .014*sin(t*1.9+aI.z*11.), nghi); mat4 R = rig[int(aI.x+.5)]; w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`, TOY, { side: THREE.DoubleSide }), 0, grp);
     mesh(sl.geo(), shader(HEAD + `void main(){ vec3 p = position, N = normal; k = cl; m = vec4(mt, 0., 0.); mat4 R = rig[0];
         if (jo.x > 9.5) { mat4 A = rig[int(jo.x-9.5)], B = rig[int(jo.y+.5)]; float u = jo.z; w = mix((A*vec4(p, 1.)).xyz, (B*vec4(pB, 1.)).xyz, u); w.y -= jo.w*4.*u*(1.-u); n = normalize(mat3(A)*N); w += n*max(0., distance(w, cameraPosition)/projectionMatrix[1][1]*.0011-.008); }
-        else { if (jo.x > 6.5) m.w = max(jo.y, 1e-4); else if (jo.x > 4.5) { float b = jo.y*(.05+.15*sin(gait*2.0943951)); p.xy -= vec2(.09,.62); rot(p.xy, b); p.xy += vec2(.09,.62); rot(N.xy, b); } w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; }
+        else { if (jo.x > 6.5) m.w = max(jo.y, 1e-4); else if (jo.x > 5.5) { float y = jo.y*vay.z; p.x -= .07; rot(p.xz, y); p.x += .07; rot(N.xz, y); }
+          else if (jo.x > 4.5) { float b = jo.y*(mix(.05+.15*sin(gait*2.0943951), .03*sin(t*1.5), nghi)+vay.x*1.12), s = jo.z*vay.x*.46*sin(vay.y);      // vai giơ lên, cẳng tay lắc quanh khuỷu
+            p -= vec3(.25,.55,.30); rot(p.yz, s); rot(p.xy, s*.55); rot(N.yz, s); rot(N.xy, s*.55); p += vec3(.25,.55,.30); p.xy -= vec2(.09,.62); rot(p.xy, b); p.xy += vec2(.09,.62); rot(N.xy, b); } w = (R*vec4(p, 1.)).xyz; n = mat3(R)*N; }
         gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`, TOY, { side: THREE.DoubleSide }), 0, grp);
 
     // Bụi vàng: hạt sinh ở đuôi xe, ở lại trên đường bay cũ, loang ra, rơi nhẹ rồi tắt. Phần tử 0 là quầng mũi đỏ
-    const ND = small ? 90 : 130, aD = new THREE.InstancedBufferAttribute(new Float32Array(ND * 4), 4), aE = new THREE.InstancedBufferAttribute(new Float32Array(ND * 2), 2), seeds = Array.from({ length: ND }, () => [rnd(), rnd() * 6.28, Math.sqrt(rnd()), .5 + rnd(), 1 + (rnd() * 4 | 0)]); aD.setUsage(THREE.DynamicDrawUsage); aE.setUsage(THREE.DynamicDrawUsage);
-    mesh(quadI({ aD, aE }, ND), shader('attribute vec4 aD; attribute vec2 aE; varying vec2 u,e; void main(){ u = position.xy; e = aE; vec4 p = viewMatrix*vec4(aD.xyz, 1.); float px = projectionMatrix[1][1]*400./max(-p.z, .1); p.xy += u*max(aD.w, 1.3/px); p.z += e.y > .5 ? .12 : 0.; gl_Position = projectionMatrix*p; }',
+    const ND = small ? 90 : 130, NS = 19, aD = new THREE.InstancedBufferAttribute(new Float32Array((ND + NS) * 4), 4), aE = new THREE.InstancedBufferAttribute(new Float32Array((ND + NS) * 2), 2), seeds = Array.from({ length: ND }, () => [rnd(), rnd() * 6.28, Math.sqrt(rnd()), .5 + rnd(), 1 + (rnd() * 4 | 0)]); aD.setUsage(THREE.DynamicDrawUsage); aE.setUsage(THREE.DynamicDrawUsage);
+    mesh(quadI({ aD, aE }, ND + NS), shader('attribute vec4 aD; attribute vec2 aE; varying vec2 u,e; void main(){ u = position.xy; e = aE; vec4 p = viewMatrix*vec4(aD.xyz, 1.); float px = projectionMatrix[1][1]*400./max(-p.z, .1); p.xy += u*max(aD.w, 1.3/px); p.z += e.y > .5 ? .12 : 0.; gl_Position = projectionMatrix*p; }',
       `varying vec2 u,e; void main(){ float d = length(u), a = (exp(-d*d*5.)*.5+exp(-d*d*28.))*smoothstep(1., .6, d)*e.x; vec3 c = mix(vec3(1.,.66,.24), vec3(1.,.07,.02), e.y); ${hq ? 'gl_FragColor = vec4(c*a*1.9, 1.);' : 'gl_FragColor = vec4(c+vec3(0.,.12,.16)*a*(1.-e.y), min(a*1.5, 1.));'}`, { ...glowO, defines: { GLOW: 1 } }), 8, grp);
 
     /* Đường bay: lái tự do, không khép vòng, mỗi lần mở trang một khác. Cứ 1,5 đơn vị lại thử 27 cách rẽ, bay nháp mỗi cách một quãng, bỏ cách nào chạm tán hoặc sát máy quay,
-       rồi chọn cách vừa tới đích ngẫu nhiên vừa uốn chữ S. Độ cong có trần nên không gập. Chỉ phụ thuộc thời gian: cuộn không đụng tới */
-    const DS = .25, MID = 38, NT = 52, tab = new Float32Array(NT * 3), eyes = [];         // eyes: [x, y, z, bán kính cấm] dọc đường máy quay
-    const course = (r01) => { const R1 = (a, b) => a + r01() * (b - a), g = [0, 0, 0], w = R1(0, 6), a0 = Math.PI + R1(-1, 1); let way = r01() < .5 ? -1 : 1, age = 1e9, n = 0, kt = 0, pt = 0;
-      const P = [Math.sin(a0) * 7.5, 8, Math.cos(a0) * 7.5, a0 + way * 1.57, 0, 0], T = [...P];                                           // x, y, z, hướng, độ cong, độ dốc
-      const adv = (s, k, p, d) => { s[4] += (k - s[4]) * (1 - Math.exp(-d * 1.1)); s[5] += (p - s[5]) * (1 - Math.exp(-d * .8)); s[3] += s[4] * d; const c = Math.cos(s[5]) * d; s[0] += Math.sin(s[3]) * c; s[1] += Math.sin(s[5]) * d; s[2] += Math.cos(s[3]) * c; };
-      const far = (a, q) => lerp(lerp(6, 7.5, q), lerp(8, 11.5, q), .5 - .5 * Math.cos(a - .25));                                             // phía người xem bay sát cây hơn phía sau
-      const high = (a) => lerp(8.4, 10.4, .5 - .5 * Math.cos(a - .25));                                                                      // phía trước bay thấp hơn đỉnh cây để không bị mép khung cắt
-      const bad = (s, q) => { const r = len(s[0], s[2]) || 1, t = env(s[1]) + lerp(1.9, 2.3, q) - r, o = r - far(Math.atan2(s[0], s[2]), q); let b = (t > 0 ? 40 * t * t + 20 * t : 0) + (o > 0 ? 3 * o * o : 0) + 12 * (Math.max(0, 4.6 - s[1]) ** 2 + Math.max(0, s[1] - high(Math.atan2(s[0], s[2])) - .4) ** 2);
-        for (const e of eyes) { const d = e[3] - len3(s[0] - e[0], s[1] - e[1], s[2] - e[2]); if (d > 0) b += 40 * d * d + 20 * d; } return b; };
-      return (function* (q) { q = yield null; for (;;) {                     // mỗi lần nhả một điểm cách nhau DS, hoặc null khi mới xong một phần việc chọn hướng; q: 0 màn dọc → 1 màn ngang
+       rồi chọn cách vừa tới đích ngẫu nhiên vừa uốn chữ S. Độ cong có trần nên không gập. Cuộn không đụng tới; người xem bấm vào đâu thì đường rẽ qua đó */
+    const DS = .25, MID = 38, NT = 54, tab = new Float32Array(NT * 3), eyes = [];         // eyes: [x, y, z, bán kính cấm] dọc đường máy quay
+    const big = small ? 1 : 1.3, room = (q) => lerp(1.9, 2.3, q) + (big - 1) * 1.1;       // cỡ đoàn xe; khoảng hở tới đầu cành
+    const far = (a, q) => lerp(lerp(6, 7.5, q), lerp(8, 11.5, q), .5 - .5 * Math.cos(a - .25));                                             // phía người xem bay sát cây hơn phía sau
+    const high = (a) => lerp(8.4, 10.4, .5 - .5 * Math.cos(a - .25));                                                                      // phía trước bay thấp hơn đỉnh cây để không bị mép khung cắt
+    /* goal = điểm người xem vừa bấm: đường bay nối tiếp từ from, lượn tới đúng điểm đó rồi trở lại bay ngẫu nhiên. Trên đường đi, các giới hạn xa, cao, thấp nới vừa đủ để với tới; xong thì khép dần (slack 1 → 0) */
+    const course = (r01, from = null, goal = null) => { const R1 = (a, b) => a + r01() * (b - a), g = [0, 0, 0], w = R1(0, 6), a0 = Math.PI + R1(-1, 1); let way = r01() < .5 ? -1 : 1, age = 1e9, n = 0, kt = 0, pt = 0, slack = goal ? 1 : 0;
+      const P = from ? [...from] : [Math.sin(a0) * 7.5, 8, Math.cos(a0) * 7.5, a0 + way * 1.57, 0, 0], T = [...P];                                           // x, y, z, hướng, độ cong, độ dốc
+      const adv = (s, k, p, d, kr = 1.1, pr = .8) => { s[4] += (k - s[4]) * (1 - Math.exp(-d * kr)); s[5] += (p - s[5]) * (1 - Math.exp(-d * pr)); s[3] += s[4] * d; const c = Math.cos(s[5]) * d; s[0] += Math.sin(s[3]) * c; s[1] += Math.sin(s[5]) * d; s[2] += Math.cos(s[3]) * c; };
+      const ease = (v, lim) => slack ? lerp(v, lim, slack) : v;
+      const bad = (s, q) => { const r = len(s[0], s[2]) || 1, a = Math.atan2(s[0], s[2]), f = far(a, q), h = high(a) + .4, t = env(s[1]) + ease(room(q), goal?.gap) - r, o = r - ease(f, Math.max(f, goal?.r + 1.5)), lo = ease(4.6, Math.min(4.6, goal?.p[1] - .4)) - s[1], hi = s[1] - ease(h, Math.max(h, goal?.p[1] + .4));
+        let b = (t > 0 ? 40 * t * t + 20 * t : 0) + (o > 0 ? 3 * o * o : 0) + 12 * (Math.max(0, lo) ** 2 + Math.max(0, hi) ** 2);
+        for (const e of eyes) { const d = ease(e[3], Math.min(e[3], goal?.eye)) - len3(s[0] - e[0], s[1] - e[1], s[2] - e[2]); if (d > 0) b += 40 * d * d + 20 * d; } return b; };
+      // Bay nháp trọn đường tới đích: đoạn đầu rẽ k trong run đơn vị, sau đó lái bám; cây chắn thì men theo tiếp tuyến phía side. out: qua đích rồi còn đường thoát khỏi tán cây không. Trả [giá, các điểm]
+      const reach = (k, run, side, q, cap) => { const [x, y, z] = goal.p; for (let m = 0; m < 6; m++) T[m] = P[m]; let c = 0, was = 1e9; const pts = [];
+        for (let m = 0; m < 260; m++) { const dx = x - T[0], dz = z - T[2], D = len(dx, dz) || 1e-6, r = len(T[0], T[2]), R = Math.min(env(T[1]) + room(q) + .3, r), u = clamp(-(T[0] * dx + T[2] * dz) / (D * D), 0, 1), cut = len(T[0] + dx * u, T[2] + dz * u) < env(lerp(T[1], y, u)) + Math.min(room(q), goal.gap) - .05, face = cut ? Math.atan2(-T[0], -T[2]) + side * Math.asin(R / r) : Math.atan2(dx, dz);
+          const e = Math.atan2(Math.sin(face - T[3]), Math.cos(face - T[3])), left = cut ? D + 3 : D; adv(T, m * DS < run ? k : clamp(e * .8, -.5, .5), clamp(Math.atan2(y - T[1], left) * 1.1, -.42, .42), DS, 1.7, 1.5);
+          pts.push([...T]); if (m & 1) c += 2 * bad(T, q) + (r - env(T[1]) < 1 ? 60 : 0); const d = len3(x - T[0], y - T[1], z - T[2]); if (d > was && was < 1.2) { let out = 1e9; for (const j of [-1, 0, 1]) { const E = [...T]; let v = 0; for (let i = 0; i < 12; i++) { adv(E, j * .44, 0, .4); v += len(E[0], E[2]) - env(E[1]) < 1.1 ? 40 : 0; } out = Math.min(out, v); } return [c + out + was * 40 + m * .15, pts]; } was = d; if (c + m * .15 > cap) break; }
+        return [1e8, pts]; };
+      return (function* (q) { q = yield null;
+        for (let tries = 0; goal && tries < 3; tries++) { let best = [1e9, []];      // được gọi: thử 74 cách vào, giữ cách ngắn và thoáng nhất; bí quá thì bay thêm một quãng rồi thử lại
+          for (const side of [-1, 1]) for (const run of [0, 2, 4, 6.5, 10]) { for (let i = run ? -4 : 0; i <= (run ? 4 : 0); i++) { const t = reach(i * .12, run, side, q, best[0]); if (t[0] < best[0]) best = t; } q = yield null; }
+          const ok = best[0] < 1e8, L = ok ? best[1] : best[1].slice(0, 40); if (ok) goal.n = L.length; else if (tries > 1) goal.lost = true;
+          for (const p of L) { for (let m = 0; m < 6; m++) P[m] = p[m]; q = yield p; } if (ok) break; }
+        for (;;) {                                           // mỗi lần nhả một điểm cách nhau DS, hoặc null khi mới xong một phần việc chọn hướng; q: 0 màn dọc → 1 màn ngang
         if (n++ % 6 === 0) { if ((age += 6) > 60 || len3(g[0] - P[0], g[1] - P[1], g[2] - P[2]) < 2.2) { age = 0; if (r01() < .25) way = -way; const a = Math.atan2(P[0], P[2]) + way * R1(.8, 1.9), y = R1(5, high(a)), r = lerp(env(y) + 2.6, far(a, q), R1(.2, 1)); g[0] = Math.sin(a) * r; g[1] = y; g[2] = Math.cos(a) * r; }
           let best = 1e9, bk = 0, bp = 0; const sway = .3 * Math.sin(n * DS * .55 + w);
           for (let i = -4; i <= 4; i++) { for (let j = -1; j <= 1; j++) { const k = i * .11, p = j * .25; for (let m = 0; m < 6; m++) T[m] = P[m]; let c = .8 * Math.abs(k - sway) * 4 + Math.abs(p) * .8, near = 1e9;
             for (let m = 0; m < 20; m++) { adv(T, m < 8 ? k : k * .6, m < 8 ? p : 0, .5); c += bad(T, q); near = Math.min(near, len3(g[0] - T[0], g[1] - T[1], g[2] - T[2]) + m * .12); } c += near; if (c < best) { best = c; bk = k; bp = p; } } q = yield null; }
           kt = bk; pt = bp; }
-        adv(P, kt, pt, DS); q = yield [P[0], P[1], P[2]]; } })(0); };
-    let rest = 0, go = null; const ahead = [], pump = (q) => { const p = go.next(q).value; if (p) ahead.push(p); }, next = (q) => { while (!ahead.length) pump(q); return ahead.shift(); }; const st = { th: 0, k: 1 }, push = (p) => { tab.copyWithin(0, 3); tab.set([p[0], p[1], p[2]], (NT - 1) * 3); };
+        slack = slack > .02 ? slack * .965 : 0; adv(P, kt, pt, DS); q = yield [...P]; } })(0); };
+    // Dọc tia nhìn qua chỗ bấm, chọn độ sâu bay đẹp nhất: trước tán cây, không sát máy quay, gần vùng bay quen
+    const pick = (o, d) => { const q = land(), R = room(q); let b = null, bc = 1e9;
+      for (let t = 1.9; t < 45; t += .25) { const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], r = len(p[0], p[2]), gap = r - env(p[1]), a = Math.atan2(p[0], p[2]); if (p[1] < 10.2 && gap < .1) break; if (gap < 1.5 || p[1] < 2.4 || p[1] > 14 || r > 16) continue;
+        let eye = 1e9, ke = 0; for (const e of eyes) { const k = len3(p[0] - e[0], p[1] - e[1], p[2] - e[2]); if (k < e[3]) { ke = Math.max(ke, 1 - k / e[3]); eye = Math.min(eye, k); } } if (eye < 1.9) continue;
+        const c = 8 * Math.max(0, R - gap) + 4 * ke + 12 * Math.max(0, 2.8 - eye) + .6 * Math.max(0, r - far(a, q)) + .8 * (Math.max(0, p[1] - high(a)) + Math.max(0, 4.6 - p[1])); if (c < bc) { bc = c; b = { p, r, gap: Math.min(R, gap - .05), eye: eye - .1, n: null }; } }
+      return b; };
+    let rest = 0, go = null, r01 = null, end = null, goal = null, boost = 1, gait = 0, spark = null, stop = 0, idle = 0, facing = false; const ahead = [], pump = (q) => { const p = go.next(q).value; if (p) ahead.push(p); }, next = (q) => { while (!ahead.length) pump(q); return ahead.shift(); }; const st = { th: 0, k: 1 }, push = (p) => { end = p; if (goal && goal.n !== null) goal.n--; tab.copyWithin(0, 3); tab.set([p[0], p[1], p[2]], (NT - 1) * 3); };
     const at = (s, o = V()) => { const f = clamp((s + rest) / DS + MID, 0, NT - 1.001), i = f | 0, u = f - i, a = i * 3; return o.set(lerp(tab[a], tab[a + 3], u), lerp(tab[a + 1], tab[a + 4], u), lerp(tab[a + 2], tab[a + 5], u)); };
     // Catmull-Rom: hướng và độ nghiêng đổi liên tục. Nội suy thẳng làm đoàn xe gãy hướng ở từng mốc
     const smoothAt = (s, o) => { const f = clamp((s + rest) / DS + MID, 1, NT - 2.001), i = f | 0, u = f - i, a = i * 3, b0 = ((-.5 * u + 1) * u - .5) * u, b1 = (1.5 * u - 2.5) * u * u + 1, b2 = ((-1.5 * u + 2) * u + .5) * u, b3 = (.5 * u - .5) * u * u, c = (k) => tab[a - 3 + k] * b0 + tab[a + k] * b1 + tab[a + 3 + k] * b2 + tab[a + 6 + k] * b3; return o.set(c(0), c(1), c(2)); }, bend = V();
     const OFF = [-1.62, -.3, .72, 1.68], T = V(), Y = V(), Z = V(), Q = V(), E = V(), noseP = V();
     const land = () => clamp((camera.aspect - .5) / .75, 0, 1);
-    return { grp, st, eyes,
-      fly(d) {                                             // bay tới d đơn vị trên đường riêng của đoàn
-        const q = land(); if (!go) { let u = qs.has('xe') ? (parseInt(qs.get('xe')) || 1) : 1 + Math.random() * 2e9 | 0; go = course(() => (u = u * 48271 % 2147483647) / 2147483647); go.next(q); for (let i = 0; i < NT + 8; i++) push(next(q)); }
-        for (rest += d; rest >= DS; rest -= DS) push(next(q));
-        if (ahead.length < 10) pump(q); },                   // tính trước hai chặng, mỗi khung một phần chín: không khung nào phải gánh trọn 27 lượt bay nháp
+    // Mũi con dẫn đầu khi nghỉ: cùng công thức ngo() trong shader, để quầng đỏ bám theo mũi
+    const muzzle = (t, s) => { const fr = (x) => x - Math.floor(x), c = fr(t * .07 + s * 2.3), b = .05 * Math.sin(t * 1.1 + s * 9) - .62 * smoothstep(c, .55, .63) * (1 - smoothstep(c, .78, .86)) * (1 + .12 * Math.sin(t * 6)), y = .55 * Math.sin(t * .37 + s * 17) * (1 - smoothstep(c, .47, .55)) * smoothstep(c, 0, .08);
+      const x = .665, h = .31 - .08, X = x * Math.cos(y) - .26, Z = x * Math.sin(y); return Q.set(X * Math.cos(b) - h * Math.sin(b) + .26, X * Math.sin(b) + h * Math.cos(b) + .08, Z); };
+    // Dừng và người xem không ở sau lưng: ngoảnh về phía máy quay rồi giơ tay vẫy, vẫy một hồi lại nghỉ một nhịp. Tay ngả ra sau hay ra trước tuỳ góc nhìn, để không che mặt
+    const greet = (time, sc) => { const m = U.rig.value[0].elements, x = camera.position.x - m[12], y = camera.position.y - m[13], z = camera.position.z - m[14], a = Math.atan2(x * m[8] + y * m[9] + z * m[10], x * m[0] + y * m[1] + z * m[2]), A = Math.abs(a); facing = A < (facing ? 1.95 : 1.75);
+      const on = facing ? idle : 0, c = time * .16 % 1, up = on * (.18 + .82 * smoothstep(c, 0, .1) * (1 - smoothstep(c, .78, .9))) * lerp(1.3, .82, smoothstep(a, .85, 1.25)), w = U.vay.value; w.x = damp(w.x, idle > .6 ? up : 0, 5, dtNow); w.y = time * 8.5 % 6.2831853; w.z = damp(w.z, clamp(a, -1.15, 1.15) * on, 3.5, dtNow); };
+    return { grp, st, eyes, halt: false,
+      pick,
+      order(g) {                                           // rẽ ngay từ cuối quãng đã rải, bỏ phần tính sẵn phía sau
+        if (!end) return; this.halt = false; goal = g; ahead.length = 0; go = course(r01, end, g); go.next(land()); spark = { p: g.p, t: 0, hit: -1 }; },
+      fly(dt, v) {                                         // bay tiếp dt giây trên đường riêng của đoàn; đang được gọi thì nhanh dần, gần tới thì chậm lại
+        const q = land(); if (!go) { let u = qs.has('xe') ? (parseInt(qs.get('xe')) || 1) : 1 + Math.random() * 2e9 | 0; r01 = () => (u = u * 48271 % 2147483647) / 2147483647; go = course(r01); go.next(q); for (let i = 0; i < NT + 8; i++) push(next(q)); }
+        const left = goal ? goal.n !== null ? (goal.n + NT - 1 - MID) * DS - rest : 14 : 0;      // còn bao xa tới đích; n = số điểm chưa rải
+        boost = damp(boost, goal ? clamp(1.1 + left / 7, 1, 2.6) : 1, 2.2, dt); stop = clamp(stop + dt / (this.halt ? 1.5 : -1.2), 0, 1); idle = smoothstep(stop, 0, 1); gait = (gait + dt * 1.6 * (.5 + .5 * boost) * (1 - idle)) % 3000;
+        for (rest += dt * v * boost * (1 - idle); rest >= DS; rest -= DS) push(next(q));
+        if (ahead.length < 10) pump(q);                    // tính trước hai chặng, mỗi khung một phần chín: không khung nào phải gánh trọn các lượt bay nháp
+        if (spark) { spark.t += dt; if (goal && (goal.lost || goal.n !== null && left <= OFF[3] * big * .9)) { spark.hit = goal.lost ? 9 : 0; goal = null; } else if (spark.hit >= 0) { spark.hit += dt; if (spark.hit > 1.3) spark = null; } } },
       ring() {                                             // bản tĩnh: một tư thế trên vòng quanh cây
-        const q = land(), a = lerp(3.7, 6.2, q) * st.k, b = lerp(3.7, 5.6, q) * st.k; rest = 0; go = null; ahead.length = 0;
+        const q = land(), a = lerp(3.7, 6.2, q) * st.k, b = lerp(3.7, 5.6, q) * st.k; rest = 0; go = goal = spark = null; ahead.length = 0;
         for (let i = 0; i < NT; i++) { const t = st.th + (i - MID) * DS * 2 / (a + b); tab.set([Math.sin(t) * a, lerp(8.8, 8.1, q) - lerp(.6, 1.15, q) * Math.cos(t - .2), Math.cos(t) * b], i * 3); } },
       put(time) {                                          // đường bay đã có: đặt bốn ma trận, rắc bụi
-        const sc = lerp(.8, .95, land());
-        U.gait.value = time * 1.6 % 3000;
-        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; smoothAt(s, Q); smoothAt(s + .5, T); smoothAt(s - .5, E); bend.copy(T).add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E).normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(bend.dot(Z) * 1.5, -.42, .42) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
+        const sc = lerp(.8, .95, land()) * big;
+        U.gait.value = gait; U.nghi.value = idle;
+        for (let i = 0; i < 4; i++) { const s = OFF[i] * sc; smoothAt(s, Q); smoothAt(s + .5, T); smoothAt(s - .5, E); bend.copy(T).add(E).addScaledVector(Q, -2).multiplyScalar(4); T.sub(E); T.y *= 1 - .75 * idle; T.normalize(); Z.crossVectors(T, UP).normalize(); const roll = clamp(bend.dot(Z) * 1.5, -.42, .42) * (1 - .85 * idle) + .03 * Math.sin(time * .8377580 - i); Y.crossVectors(Z, T);
           const c = Math.cos(roll), r = Math.sin(roll); E.copy(Y).multiplyScalar(c).addScaledVector(Z, r); Z.multiplyScalar(c).addScaledVector(Y, -r); Q.addScaledVector(UP, .05 * Math.sin(time * 2.5132741 - i * 1.1) + .09 * Math.sin(time * .8377580 - i * .5)); U.rig.value[i].makeBasis(T, E, Z).scale(E.set(sc, sc, sc)).setPosition(Q); }
-        U.sleigh.value.setFromMatrixPosition(U.rig.value[1]); noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (time * 1.6 + .8) + .6), 0).applyMatrix4(U.rig.value[3]); aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, hq ? .42 : .7, 1);
-        for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)), 0); }
+        U.sleigh.value.setFromMatrixPosition(U.rig.value[1]); noseP.set(.64, .31 + .04 * Math.sin(6.2831853 * (gait + .8) + .6), 0); if (idle) noseP.lerp(muzzle(time % 5000, .8), idle); noseP.applyMatrix4(U.rig.value[3]); greet(time, sc); aD.setXYZW(0, noseP.x, noseP.y, noseP.z, .3 * sc); aE.setXY(0, hq ? .42 : .7, 1);
+        for (let i = 1; i < ND; i++) { const [ph, an, rr, sz, k] = seeds[i], a = (ph + time / 6.25) % 1, w = .13 + .5 * Math.sqrt(a); at((OFF[0] - .6) * sc - a * 6.2, Q); aD.setXYZW(i, Q.x + Math.cos(an) * rr * w, Q.y - .02 * sc + Math.sin(an) * rr * w * .8 - a * a * .7, Q.z + Math.sin(an * 3) * rr * w, .075 * sz * (1 - .5 * a)); aE.setXY(i, smoothstep(a, 0, .14) * Math.pow(1 - a, 1.2) * (.62 + .38 * Math.sin(time * 1.2566371 * k + an * 9)) * (1 - .9 * idle), 0); }
+        // NS hạt cuối: đốm sao đánh dấu chỗ vừa bấm, chụm lại khi gọi, chờ xe tới thì bung ra
+        for (let i = 0; i < NS; i++) { if (!spark) { aE.setXY(ND + i, 0, 0); continue; } const h = spark.hit, z = clamp(E.set(...spark.p).distanceTo(camera.position) / 11, .22, 1.3), on = 1 - Math.pow(1 - clamp(spark.t / .6, 0, 1), 3), out = h < 0 ? 0 : 1 - Math.pow(1 - clamp(h / 1.3, 0, 1), 3), fade = h < 0 ? 1 : 1 - clamp(h / 1.3, 0, 1), m = i - 1, a = m * 2.39996 + time * 1.2, y = 1 - 2 * (m + .5) / (NS - 1), w = Math.sqrt(Math.max(0, 1 - y * y)), R = i ? lerp(1.5, .34 + .05 * Math.sin(time * 3 + m), on) + out * 1.5 : 0;
+          aD.setXYZW(ND + i, spark.p[0] + Math.cos(a) * w * R * z, spark.p[1] + (y * R - out * out * .5) * z, spark.p[2] + Math.sin(a) * w * R * z, (i ? .11 : (.34 + .07 * Math.sin(time * 5)) * on * (1 + out)) * z); aE.setXY(ND + i, fade * (i ? .55 + .45 * Math.sin(time * 6 + m * 2.4) : 1), 0); }
         aD.needsUpdate = aE.needsUpdate = true; } };
   })();
 
   /* ───────── 3g. MÓN QUÀ: ảnh chụp thật tách nền gắn lên khối mỏng; và chùm giấy màu bắn ra từ hộp ───────── */
-  const gifts = (() => {
+  const gifts = !COQUA ? { G: { i: -1 }, load() {}, update() {} } : (() => {
     const paper = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     /* Ảnh và chữ của món quà vẽ sau khi trang đã mở: lúc dựng chỉ có texture 1×1 trong suốt, load() tải rồi vẽ từng tấm vào lúc rảnh, tấm của món thứ nhất trước */
     const jobs = [], late = (w, h, src, f) => { const t = paper(1, 1, () => {}); jobs.push({ t, w, h, src, f }); return t; }, rest = () => new Promise((ok) => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 300 }) : setTimeout(ok, 30));
@@ -912,6 +959,10 @@ async function build() {
     rect(i) { if (!pics[i]) return null; const r = shot(pics[i]); return inView(r) ? r : null; },
     best() { let b = 0, s = -1; pics.forEach((q) => { const r = shot(q), v = inView(r) ? r.h * r.cos : 0; if (v > s) { s = v; b = q.i; } }); return b; },
     hover(i, g = -1) { if (i === hovI && g === hovG) return; hovI = i; hovG = g; if (i >= 0) U.hov.value.x = i; if (g >= 0) U.hvg.value.x = g; if (reduce || lazy) { U.hov.value.y = i >= 0 ? 1 : 0; U.hvg.value.y = g >= 0 ? 1 : 0; draw(); } },
+    halt(turn) { if (!xe || reduce || lazy) return false; if (turn) xe.halt = !xe.halt; return true; },
+    steer(x, y) {                                          // gọi đoàn xe tới điểm (x, y) trên màn; tia không chạm chỗ nào bay được (sát mặt mây, giữa tán) thì lấy điểm gần nhất
+      if (!xe || reduce || lazy || zNow(performance.now()).a > .01) return; const w = canvas.clientWidth, h = canvas.clientHeight, st = h * .05;
+      for (let k = 0; k < 20; k++) for (let i = 0; i < (k ? 12 : 1); i++) { const a = i / 12 * 6.2831853, u = x + Math.sin(a) * k * st, v = y - Math.cos(a) * k * st; if (u < 0 || v < 0 || u > w || v > h) continue; ray.setFromCamera(ndc.set(u / w * 2 - 1, 1 - v / h * 2), camera); const g = xe.pick(ray.ray.origin.toArray(), ray.ray.direction.toArray()); if (g) return xe.order(g); } },
     zoom(i) { this.hover(-1); zoomTo(i < 0 ? null : pics[i] && picPose(pics[i])); },
   };
   function fly(x) {
@@ -973,7 +1024,7 @@ async function build() {
   function ride(X, time) {
     const still = reduce || lazy, on = !still || NEN || X >= 3; xe.grp.visible = on; if (!on) return;
     if (still) { [xe.st.th, xe.st.k] = NEN || X > 3 ? [-2.02, 1] : portrait.matches ? [-2.12, 1.3] : [-2.38, 1.8]; xe.ring(); }
-    else { xe.fly(clamp(time - (was ?? time), 0, .1) * (1.9 + .35 * Math.sin(time * .1256637))); was = time; }
+    else { xe.fly(clamp(time - (was ?? time), 0, .1), 1.9 + .35 * Math.sin(time * .1256637)); was = time; }
     xe.put(still ? 0 : time);
   }
   const h1 = $('h1.title'), endT = $('p.title');
@@ -1018,7 +1069,7 @@ async function build() {
   onScroll(); smooth = reduce ? Math.round(exact) : exact;
   // Vẽ nháp mọi chương ngay trong màn tải: compileAsync không thấy lớp bật muộn (bloom), để dành tới lúc cuộn là khựng ~0,7 s đúng lúc đèn bật
   await step(.66); await renderer.compileAsync(scene, camera);
-  let nth = 0; const keep = fixed; for (const x of [0, 1, 2, 2.9, 4]) { await step(.76 + nth++ * .045); if (NEN) fixed = [9, 15, 16.5, 17.7, 22][nth - 1]; Object.assign(gifts.G, { i: 0, k: nth % 4, on: true, still: nth % 2 === 0, t0: performance.now() - 2600 }); apply(x, 0); renderer.getContext().finish(); }
+  let nth = 0; const keep = fixed; for (const x of [0, 1, 2, 2.9, 4]) { await step(.76 + nth++ * .045); if (NEN) fixed = [9, 15, 16.5, 17.7, 22][nth - 1]; if (COQUA) Object.assign(gifts.G, { i: 0, k: nth % 4, on: true, still: nth % 2 === 0, t0: performance.now() - 2600 }); apply(x, 0); renderer.getContext().finish(); }
   gifts.G.i = -1; gifts.G.on = false; gifts.update(0, 0); U.opn.value.set(-1, 0, 0, 0); fixed = keep; onScroll(); smooth = reduce ? Math.round(exact) : exact; let cost = 1e9; const gl = renderer.getContext(), px = new Uint8Array(4);          // readPixels mới thật sự đợi GPU; finish() trong Chrome trả về sớm
    for (let i = 0; i < 2; i++) { const t0 = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); cost = Math.min(cost, performance.now() - t0); }
   if (!reduce && cost > 110) goLazy();                                                       // khung đã biên dịch mà vẫn > 0,12 s: vẽ phần mềm, vào thẳng chế độ vẽ-khi-cuộn

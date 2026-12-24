@@ -27,9 +27,16 @@ Thêm `?nen` vào cuối link rồi đưa vào [Plash](https://sindresorhus.com/
 - `?nen&nhanh`: trọn một ngày trong 60 giây
 - `?xe=7`: cố định đường bay theo số đã chọn, để xem lại đúng một đường
 
+## Đoàn xe tuần lộc
+
+- Bấm (hoặc chạm) vào đâu trên màn hình, ông già Noel bay qua đúng chỗ đó rồi bay tiếp tự do. Đốm sao vàng đánh dấu chỗ vừa bấm. Bấm sát mặt mây thì xe bay qua chỗ gần nhất phía trên.
+- Phím cách: dừng xe, bấm lần nữa để bay tiếp. Lúc dừng, tuần lộc ngó quanh, cào chân, cúi đầu; ông già Noel ngoảnh lại vẫy tay nếu người xem không ở sau lưng ông.
+
+Hai thao tác này không chạy ở bản siêu nhẹ, khi máy bật giảm chuyển động, hoặc khi máy không có GPU.
+
 ## Bóc quà
 
-Bấm vào một hộp quà dưới gốc cây, hoặc nút hộp quà ở góc phải. Ba lần đầu lần lượt ra 100.000 ₫, iPhone 18, iPad; từ lần thứ tư ngẫu nhiên một trong bốn món (thêm tour Sa Pa). Đếm theo phiên của tab: tải lại trang vẫn nhớ, đóng tab rồi mở lại thì đếm từ đầu. `?qua=lai` để đếm lại ngay. Đổi món ở bảng `QUA` trong `index.html`. Đây chỉ là hiệu ứng, trang không trao quà thật.
+Mặc định ẩn. Thêm `?qua` vào link để bật: nút hộp quà hiện ở góc phải và bấm được vào các hộp dưới gốc cây. Ba lần đầu lần lượt ra 100.000 ₫, iPhone 18, iPad; từ lần thứ tư ngẫu nhiên một trong bốn món (thêm tour Sa Pa). Đếm theo phiên của tab: tải lại trang vẫn nhớ, đóng tab rồi mở lại thì đếm từ đầu. `?qua=lai` để bật và đếm lại từ đầu. Đổi món ở bảng `QUA` trong `index.html`. Đây chỉ là hiệu ứng, trang không trao quà thật.
 
 Ảnh dùng trong quà (đã cắt cỡ), nằm ở `qua/`:
 
